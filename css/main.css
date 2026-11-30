@@ -1990,6 +1990,14 @@ body.search-open {
   --fold-color: #5ce0a0;
   --fold-tint: rgba(92, 224, 160, 0.08);
 }
+.article-content .fold-box--warning {
+  --fold-color: #f2c66d;
+  --fold-tint: rgba(242, 198, 109, 0.10);
+}
+.article-content .fold-box--error {
+  --fold-color: #f28c8c;
+  --fold-tint: rgba(242, 140, 140, 0.10);
+}
 .article-content .fold-box > summary {
   padding: 13px 18px;
   color: var(--fold-color);
@@ -3346,6 +3354,14 @@ html[data-theme="light"] .article-content .fold-box {
 html[data-theme="light"] .article-content .fold-box--success {
   --fold-color: #1c7f60;
   --fold-tint: rgba(31, 138, 104, 0.1);
+}
+html[data-theme="light"] .article-content .fold-box--warning {
+  --fold-color: #956000;
+  --fold-tint: rgba(192, 132, 0, 0.12);
+}
+html[data-theme="light"] .article-content .fold-box--error {
+  --fold-color: #b52c38;
+  --fold-tint: rgba(201, 52, 65, 0.10);
 }
 /* 染色点上的文字在浅色下同样用白色（点本身的颜色不变） */
 html[data-theme="light"] .article-content .graph-node-label.on-color {

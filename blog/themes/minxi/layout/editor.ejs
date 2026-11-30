@@ -23,7 +23,7 @@
       </div>
       <button class="btn ghost small" id="public-insert-math" type="button">插入公式</button>
       <button class="btn ghost small" id="public-insert-latex-symbol" type="button" title="在正文编辑区按 Shift + ↑ 也可打开">LaTeX 符号 <kbd>Shift</kbd>+<kbd>↑</kbd></button>
-      <select id="public-insert-fold" class="small-select" aria-label="插入折叠框"><option value="">插入折叠框…</option><option value="info">info · 蓝色提示</option><option value="success">success · 绿色成功</option></select>
+      <select id="public-insert-fold" class="small-select" aria-label="插入折叠框"><option value="">插入折叠框…</option><option value="info">info · 蓝色提示</option><option value="success">success · 绿色成功</option><option value="warning">warning · 黄色警告</option><option value="error">error · 红色错误</option></select>
       <button class="btn ghost small" id="public-insert-plot" type="button">插入函数图像</button>
       <select id="public-insert-graph" class="small-select" aria-label="插入可视化图并设置算法"><option value="">插入可视化图…</option><option value="reader">读者自选算法</option><option value="none">不显示算法</option><option value="components">作者指定：连通分量</option><option value="bridges">作者指定：桥与割点</option><option value="mst">作者指定：最小生成树</option><option value="bipartite">作者指定：二分图</option><option value="vbcc">作者指定：点双连通分量</option><option value="ebcc">作者指定：边双连通分量</option><option value="dfs">作者指定：DFS 树（返祖边）</option></select>
       <button class="btn ghost small" id="public-insert-image" type="button">插入图片链接</button>
@@ -37,7 +37,7 @@
       <p>实时预览仅在本地浏览器生成，不会保存或发布到服务器。内容写入后会自动保存到本地浏览器（localStorage），关闭或刷新页面后再次打开会恢复。</p>
       <ul>
         <li>公式：行内 <code>$a_i^2$</code>；独立公式用 <code>$$</code> 单独成行。正文区按 <kbd>Shift</kbd>+<kbd>↑</kbd> 可搜索并插入 LaTeX 符号。</li>
-        <li>折叠框：<code>:::info[标题]</code> 或 <code>:::success[标题]</code>，用 <code>:::</code> 结束。</li>
+        <li>折叠框：<code>:::info[标题]</code> 、<code>:::success[标题]</code>、<code>:::warning[标题]</code> 或 <code>:::error[标题]</code>，用 <code>:::</code> 结束。</li>
         <li>函数图与关系图：用 <code>```plot</code> 或 <code>```graph</code> 代码块编写，每行一条指令。</li>
       </ul>
 
@@ -106,5 +106,5 @@ edge: A -[4]- C
   </div>
 </section>
 
-<script src="/admin/preview.js?v=math-space-1" defer></script>
-<script src="/js/editor.js?v=editor-4" defer></script>
+<script src="/admin/preview.js?v=fold-warning-1" defer></script>
+<script src="/js/editor.js?v=fold-warning-1" defer></script>

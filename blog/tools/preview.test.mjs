@@ -130,6 +130,35 @@ test('info/success fold boxes have escaped titles, default labels and Markdown/K
   assert(!title.querySelector('summary img'));
 });
 
+test('warning and error boxes support bare and custom titles in preview and published posts', async () => {
+  const md = ':::warning\n注意 **边界** 与 $a_i$\n:::\n\n:::error[自定义 <script>]\n错误内容\n:::\n\n:::warning[外层]\n:::error\n内层\n:::\n:::';
+  const published = await hexo.post.render('new-folds.md', { content: md });
+  for (const doc of [preview(md), new JSDOM(published.content).window.document]) {
+    const warning = doc.querySelector('.fold-box--warning');
+    const error = doc.querySelector('.fold-box--error');
+    assert.equal(warning.querySelector('summary').textContent, '警告');
+    assert(warning.querySelector('strong'));
+    assert(warning.querySelector('.katex'));
+    assert.equal(error.querySelector('summary').textContent, '自定义 <script>');
+    assert.equal(error.querySelector('script'), null);
+    assert.equal(doc.querySelector('.fold-box--warning .fold-box--error summary').textContent, '错误');
+    assert.equal(doc.querySelectorAll('details.fold-box').length, 4);
+  }
+  for (const kind of ['warning', 'error']) {
+    assert.equal(preview(`:::${kind}[]\n内容\n:::`).querySelector('summary').textContent, kind === 'warning' ? '警告' : '错误');
+    assert.equal(preview(`\`\`\`md\n:::${kind}\n内容\n:::\n\`\`\``).querySelectorAll('details').length, 0);
+    assert.equal(preview(`:::${kind}\n内容未闭合`).querySelectorAll('details').length, 0);
+  }
+});
+
+test('warning and error colors have dark and light theme overrides', async () => {
+  const css = await readFile('themes/minxi/source/css/main.css', 'utf8');
+  for (const kind of ['warning', 'error']) {
+    assert.match(css, new RegExp(`\\.article-content \\.fold-box--${kind}\\s*\\{[^}]*--fold-color:[^;]+;[^}]*--fold-tint:`));
+    assert.match(css, new RegExp(`html\\[data-theme="light"\\] \\.article-content \\.fold-box--${kind}\\s*\\{[^}]*--fold-color:[^;]+;[^}]*--fold-tint:`));
+  }
+});
+
 test('fold boxes support nesting, consecutive blocks and paragraphs without blank lines', () => {
   const md = '前面的正文\n:::info[外层]\n开始\n\n:::success[内层]\n**结果**\n:::\n\n结束\n:::\n:::info[第二个]\n第二个正文\n:::\n后面的正文';
   for (const doc of [preview(md), new JSDOM(render(md)).window.document]) {
@@ -157,7 +186,7 @@ test('fold syntax inside code stays literal; code inside a fold does not close i
 });
 
 test('unclosed or unsupported containers remain literal and preserve following text', () => {
-  for (const md of [':::info[未闭合]\n\n正文\n\n# 后续标题', ':::warning[未知类型]\n正文\n:::', ':::success\n正文\n:::']) {
+  for (const md of [':::info[未闭合]\n\n正文\n\n# 后续标题', ':::unknown[未知类型]\n正文\n:::', ':::success\n正文\n:::']) {
     for (const doc of [preview(md), new JSDOM(render(md)).window.document]) {
       assert.equal(doc.querySelectorAll('details').length, 0);
       assert(doc.body.textContent.includes(':::'));
@@ -176,7 +205,7 @@ test('full Hexo pipeline renders headings, highlighted code and display math ins
   assert(preview(md).querySelector('details .katex-display'));
 });
 
-test('editor inserts both fold box templates and updates the preview without saving', async () => {
+test('editor inserts all fold box templates and updates the preview without saving', async () => {
   const html = await readFile('source/admin/index.html', 'utf8');
   const editor = new JSDOM(html, { url: 'https://preview.example/admin/', runScripts: 'outside-only' });
   const w = editor.window;
@@ -185,7 +214,7 @@ test('editor inserts both fold box templates and updates the preview without sav
   w.eval(await readFile('source/admin/preview.js', 'utf8'));
   w.eval(await readFile('source/admin/admin.js', 'utf8'));
   const select = w.document.querySelector('#insert-fold');
-  for (const kind of ['info', 'success']) {
+  for (const kind of ['info', 'success', 'warning', 'error']) {
     select.value = kind;
     select.dispatchEvent(new w.Event('change'));
     assert(w.document.querySelector('#f-body').value.includes(`:::${kind}[`));

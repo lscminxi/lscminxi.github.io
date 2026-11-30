@@ -8,16 +8,16 @@
   <meta name="robots" content="noindex, nofollow">
   <meta name="theme-color" content="#0b0e14">
   <link rel="icon" id="admin-favicon" href="https://cdn.luogu.com.cn/upload/usericon/1549479.png">
-  <link rel="stylesheet" href="/css/main.css?v=cards-2">
+  <link rel="stylesheet" href="/css/main.css?v=fold-warning-1">
   <link rel="stylesheet" href="./admin.css?v=graph-sync-3">
   <link rel="stylesheet" href="/vendor/katex/katex.min.css">
   <!-- 和前台同一个主题脚本：先定下 data-theme（访客自己的选择），再接线顶栏的主题切换。
        注意：admin 目录在 _config.yml 里被 skip_render 跳过，这里的 HTML 是原样复制的，
        不要写 EJS 标签，否则会直接漏到页面源码里。 -->
   <script src="/js/theme.js?v=theme-1"></script>
-  <script src="./preview.js?v=math-space-1" defer></script>
+  <script src="./preview.js?v=fold-warning-1" defer></script>
   <script src="./appearance.js?v=appearance-cards-1" defer></script>
-  <script src="./admin.js?v=appearance-cards-1" defer></script>
+  <script src="./admin.js?v=fold-warning-1" defer></script>
 </head>
 <body class="admin-body">
   <header class="admin-topbar">
@@ -298,7 +298,7 @@
           <select id="insert-fold" class="small-select" aria-label="插入折叠框">
             <option value="">插入折叠框…</option>
             <option value="info">info · 蓝色提示</option>
-            <option value="success">success · 绿色成功</option>
+            <option value="success">success · 绿色成功</option><option value="warning">warning · 黄色警告</option><option value="error">error · 红色错误</option>
           </select>
           <button class="btn ghost small" id="insert-plot" type="button">插入函数图像</button>
           <select id="insert-graph" class="small-select" aria-label="插入可视化图并设置算法">
@@ -323,7 +323,7 @@
           <p>实时预览仅在本地浏览器生成，不会保存或发布。函数图与关系图都是「每行一条指令」：一行写错只会忽略那一行，不会让整篇文章发布失败；<code>#</code> 或 <code>//</code> 开头是注释，附加选项写在分号 <code>;</code> 后面。</p>
           <ul>
             <li>公式：行内 <code>$a_i^2$</code>；独立公式用 <code>$$</code> 单独成行。正文区按 <kbd>Shift</kbd>+<kbd>↑</kbd> 可搜索并插入 LaTeX 符号（可搜 <code>\pm</code>、正负、积分、分数等中文叫法）。</li>
-            <li>折叠框：<code>:::info[标题]</code> 或 <code>:::success[标题]</code>，用 <code>:::</code> 结束。编辑区滚过折叠框、函数图或关系图源码时，预览会按块内进度缓慢下移对齐。</li>
+            <li>折叠框：<code>:::info[标题]</code> 、<code>:::success[标题]</code>、<code>:::warning[标题]</code> 或 <code>:::error[标题]</code>，用 <code>:::</code> 结束。编辑区滚过折叠框、函数图或关系图源码时，预览会按块内进度缓慢下移对齐。</li>
           </ul>
 
           <h4>函数图 ```plot：画曲线、点与线段</h4>

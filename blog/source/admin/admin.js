@@ -2456,8 +2456,9 @@
 
   $("#insert-fold").addEventListener("change", (event) => {
     const kind = event.target.value;
-    if (kind !== "info" && kind !== "success") return;
-    insertAtCursor(el.f.body, `\n\n:::${kind}[${kind === "info" ? "提示" : "成功"}]\n\n在这里写内容，支持 **Markdown** 和 $a_i$ 公式。\n\n:::\n\n`);
+    const labels = { info: "提示", success: "成功", warning: "警告", error: "错误" };
+    if (!Object.prototype.hasOwnProperty.call(labels, kind)) return;
+    insertAtCursor(el.f.body, `\n\n:::${kind}[${labels[kind]}]\n\n在这里写内容，支持 **Markdown** 和 $a_i$ 公式。\n\n:::\n\n`);
     event.target.value = "";
   });
 

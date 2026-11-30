@@ -2,7 +2,7 @@
 
 // A shared Marked block extension, used by both Hexo and the live preview.
 // Native details/summary works without JavaScript, including in the preview sandbox.
-const opening = /^ {0,3}:::(info|success)\[([^\]\n]*)\][ \t]*(?:\n|$)/;
+const opening = /^ {0,3}:::(?:(info|success)\[([^\]\n]*)\]|(warning|error)(?:\[([^\]\n]*)\])?)[ \t]*(?:\n|$)/;
 const closing = /^ {0,3}:::[ \t]*$/;
 const escape = (text) => String(text).replace(/[&<>"']/g, (c) => ({
   '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
@@ -14,7 +14,7 @@ module.exports = function foldContainers() {
       name: 'foldContainer',
       level: 'block',
       start(src) {
-        const match = /(?:^|\n) {0,3}:::(?:info|success)\[[^\]\n]*\][ \t]*(?=\n|$)/.exec(src);
+        const match = /(?:^|\n) {0,3}:::(?:(?:info|success)\[[^\]\n]*\]|(?:warning|error)(?:\[[^\]\n]*\])?)[ \t]*(?=\n|$)/.exec(src);
         if (match) return match.index + (match[0].startsWith('\n') ? 1 : 0);
       },
       tokenizer(src) {
@@ -41,8 +41,8 @@ module.exports = function foldContainers() {
                 return {
                   type: 'foldContainer',
                   raw: src.slice(0, end),
-                  kind: match[1],
-                  title: match[2].trim() || (match[1] === 'info' ? '提示' : '成功'),
+                  kind: match[1] || match[3],
+                  title: (match[2] || match[4] || '').trim() || ({ info: '提示', success: '成功', warning: '警告', error: '错误' })[match[1] || match[3]],
                   tokens: this.lexer.blockTokens(src.slice(match[0].length, offset), []),
                 };
               }
