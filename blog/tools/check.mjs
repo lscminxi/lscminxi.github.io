@@ -163,13 +163,10 @@ for (const rule of [wallpaperRule?.[1] || "", icon[1], avatar?.[1] || ""]) {
 }
 // An empty blog is valid, including after deleting the last post.
 
-// The standalone formatter is built by Vite with relative assets. Verify entry
-// points explicitly; the general link checker below only follows root URLs.
+// 题解格式化器的 Vue 资源与源码应随博客页面一起发布。
 const formatterIndex = await readFile(join(root, "solution-formatter", "index.html"), "utf8");
-for (const [, asset] of formatterIndex.matchAll(/(?:src|href)="(\.\/assets\/[^"?#]+)"/g)) {
-  await stat(join(root, "solution-formatter", asset));
-}
-await stat(join(root, "solution-formatter", "source.zip"));
+assert(formatterIndex.includes('id="solution-formatter-app"'), "Formatter mount point missing");
+for (const file of ["assets/app.js", "assets/app.css", "source.zip"]) await stat(join(root, "formatter-app", file));
 
 const errors = [];
 const checked = new Set();

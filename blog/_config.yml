@@ -18,7 +18,7 @@ skip_render:
   - admin/**
   - auth/**
   - vendor/**
-  - solution-formatter/**
+  - formatter-app/**
 new_post_name: :title.md
 default_layout: post
 titlecase: false
