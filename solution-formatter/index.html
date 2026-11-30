@@ -11,12 +11,26 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Solution Formatter</title>
-  <script type="module" crossorigin src="./assets/index-BgO8eqtV.js"></script>
+  <script type="module" crossorigin src="./assets/index-CFLa54WY.js"></script>
   <link rel="stylesheet" crossorigin href="./assets/index-kZuXuVry.css">
 </head>
 
 <body>
-  <div id="app"></div>
+  <div id="app"><main style="padding: 2rem; font: 16px/1.8 system-ui, sans-serif; color: #25342f">
+    <h1>洛谷题解格式化器</h1><p id="formatter-loading">正在加载格式化器，请稍候……</p>
+    <p>如果长时间没有显示，请刷新页面或检查浏览器是否允许 JavaScript。也可以<a href="https://tj.imken.dev/">打开原版格式化器</a>，或<a href="/toolbox/">返回百宝箱</a>。</p>
+  </main></div>
+  <script>
+    (function () {
+      function report() {
+        var note = document.getElementById('formatter-loading');
+        if (note) note.textContent = '格式化器没有成功加载，可能是脚本或浏览器存储被阻止。';
+      }
+      window.addEventListener('error', report, true);
+      window.addEventListener('unhandledrejection', report);
+      setTimeout(report, 15000);
+    })();
+  </script>
 
 </body>
 

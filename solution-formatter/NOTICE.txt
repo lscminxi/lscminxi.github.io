@@ -6,7 +6,8 @@ Other upstream parts: MIT (see LICENSE in source.zip).
 
 This distribution includes the complete corresponding source in source.zip.
 Changes: relative asset paths; local-storage key isolation; await formatting before
-copy; a return/source/notice banner; removed third-party analytics; zh-CN lang.
+copy; a return/source/notice banner; removed third-party analytics; zh-CN lang;
+startup fallback and recovery when browser storage is disabled or malformed.
 To rebuild, unpack source.zip, install pnpm 10, run `pnpm install --frozen-lockfile`,
 then `pnpm --filter @imkdown/solfmt-web build`. Copy the resulting dist contents
 here, preserving source.zip and this notice. The formatter saves its draft locally.
