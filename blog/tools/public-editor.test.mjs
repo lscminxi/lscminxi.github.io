@@ -139,3 +139,20 @@ test('preview scroll cannot pull the public editor into the bottom padding', asy
   assert.equal(editorTop, 200);
   dom.window.close();
 });
+
+
+test('public editor inserts warning and error fold boxes locally', async () => {
+  for (const kind of ['warning', 'error']) {
+    const dom = await editor();
+    try {
+      const w = dom.window;
+      loadPreview(w);
+      const select = w.document.querySelector('#public-insert-fold');
+      select.value = kind;
+      select.dispatchEvent(new w.Event('change'));
+      assert(w.document.querySelector('#public-f-body').value.includes(`:::${kind}[`));
+      await wait();
+      assert(w.document.querySelector('#public-post-preview').contentDocument.querySelector(`details.fold-box--${kind}`));
+    } finally { dom.window.close(); }
+  }
+});
