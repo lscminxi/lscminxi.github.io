@@ -87,3 +87,24 @@ test('formatter is embedded in the blog layout and preserves an existing user dr
     assert.equal(w.document.querySelector('#solution-editor').value, '这是我自己写的题解');
   } finally { dom.window.close(); }
 });
+
+test('previous unmodified example drafts are cleared without clearing user drafts', async () => {
+  const legacy = await readFile('tools/fixtures/formatter-legacy-example.txt', 'utf8');
+  const { code } = await transform(await readFile('source/formatter-app/assets/app.js', 'utf8'), { format: 'iife' });
+  for (const [input, expected] of [
+    [legacy, ''],
+    [legacy.replace('# 题解格式化工具', '# 洛谷题解格式化器'), ''],
+    [legacy + '\n我自己的补充', legacy + '\n我自己的补充'],
+  ]) {
+    const dom = new JSDOM('<div id="solution-formatter-app"></div>', { url: 'https://example.com/solution-formatter/', runScripts: 'outside-only', pretendToBeVisual: true, virtualConsole: new VirtualConsole() });
+    try {
+      const w = dom.window;
+      w.localStorage.setItem('minxi.solution-formatter.state', JSON.stringify({ code: input, clangEnabled: false, clangConfig: '', enabledMathRules: [] }));
+      w.ResizeObserver = class { observe() {} unobserve() {} disconnect() {} };
+      w.matchMedia = () => ({ matches: false, addListener() {}, removeListener() {}, addEventListener() {}, removeEventListener() {} });
+      w.eval(code);
+      await new Promise(resolve => setTimeout(resolve, 120));
+      assert.equal(w.document.querySelector('#solution-editor').value, expected);
+    } finally { dom.window.close(); }
+  }
+});
