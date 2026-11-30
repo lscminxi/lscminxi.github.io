@@ -201,11 +201,12 @@ test("resolving a visitor choice follows the gallery, the site default and remov
 
 /* ================= 访客端（构建产物 + 打包脚本） ================= */
 
-async function visitor({ stored = null, authUser = null, userStored = undefined, saved = undefined, galleryData = fileData, fetchStatus = 200, html = null } = {}) {
+async function visitor({ lookStored = null, stored = null, authUser = null, userStored = undefined, saved = undefined, galleryData = fileData, fetchStatus = 200, html = null } = {}) {
   assert(dialogMarkup && triggerMarkup, "构建产物里应包含背景选择对话框（先运行 npm run build）");
   const page = html ?? `<!doctype html><html ${htmlAttributes}><head></head><body><div class="header-actions">${triggerMarkup}</div>${dialogMarkup}</body></html>`;
   const dom = new JSDOM(page, { url: "https://lscminxi.github.io/", runScripts: "outside-only", pretendToBeVisual: true });
   const w = dom.window;
+  if (lookStored !== null) w.localStorage.setItem("minxi.card-appearance", JSON.stringify(lookStored));
   if (stored !== null) w.localStorage.setItem(appearance.VISITOR_STORAGE_KEY, typeof stored === "string" ? stored : JSON.stringify(stored));
   if (authUser) w.localStorage.setItem(AUTH_STORAGE_KEY, JSON.stringify(authUser));
   if (authUser && userStored !== undefined) w.localStorage.setItem(appearance.wallpaperStorageKey(authUser.login), JSON.stringify(userStored));
@@ -943,4 +944,35 @@ test("the checked-in appearance.json exposes a usable gallery for every visitor"
   if (value.wallpapers.length) {
     assert(value.wallpaper, "有可选背景时站点也应有一个默认壁纸");
   }
+});
+
+
+test("visitor card controls apply immediately, persist on reload, and reset", async () => {
+  const first = await visitor();
+  try {
+    await wait(() => !first.$('.wallpaper-trigger').hidden);
+    first.$('.wallpaper-trigger').click();
+    for (const [id, value] of [['#look-transparency', '45'], ['#look-blur', '8'], ['#look-radius', '18']]) {
+      first.$(id).value = value; first.$(id).dispatchEvent(new first.w.Event('input'));
+    }
+    first.$('#look-accent').value = '#ff4455';
+    first.$('#look-accent-enabled').checked = true;
+    first.$('#look-accent-enabled').dispatchEvent(new first.w.Event('change'));
+    assert.equal(cssVar(first.w, '--card-opacity'), '0.55');
+    assert.equal(cssVar(first.w, '--card-blur'), '8px');
+    assert.equal(cssVar(first.w, '--card-radius'), '18px');
+    assert.equal(cssVar(first.w, '--accent'), '#ff4455');
+    const saved = JSON.parse(first.w.localStorage.getItem('minxi.card-appearance'));
+    const second = await visitor({ lookStored: saved });
+    try {
+      assert.equal(cssVar(second.w, '--card-blur'), '8px');
+      assert.equal(second.w.document.documentElement.dataset.cardCustom, 'on');
+      await wait(() => !second.$('.wallpaper-trigger').hidden);
+      second.$('.wallpaper-trigger').click();
+      assert.equal(second.$('#look-radius').value, '18');
+      second.$('#wallpaper-reset').click();
+      assert.equal(second.w.localStorage.getItem('minxi.card-appearance'), null);
+      assert.equal(cssVar(second.w, '--card-radius'), '9px');
+    } finally { await closeVisitor(second.dom); }
+  } finally { await closeVisitor(first.dom); }
 });

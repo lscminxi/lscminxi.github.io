@@ -103,6 +103,9 @@
       dim: $("#a-dim"),
       blur: $("#a-blur"),
       theme: $("#a-theme"),
+      cardTransparency: $("#a-card-transparency"), cardBlur: $("#a-card-blur"), cardRadius: $("#a-card-radius"),
+      accentEnabled: $("#a-accent-enabled"), accentColor: $("#a-accent-color"),
+      cardTransparencyValue: $("#a-card-transparency-value"), cardBlurValue: $("#a-card-blur-value"), cardRadiusValue: $("#a-card-radius-value"),
       dimValue: $("#a-dim-value"),
       blurValue: $("#a-blur-value"),
     },
@@ -2970,6 +2973,8 @@
       wallpaperBlur: Number(el.a.blur.value),
       wallpapers: wallpaperDraft.map((item) => ({ ...item })),
       theme: el.a.theme.value,
+      cardTransparency: Number(el.a.cardTransparency.value), cardBlur: Number(el.a.cardBlur.value), cardRadius: Number(el.a.cardRadius.value),
+      accentColor: el.a.accentEnabled.checked ? el.a.accentColor.value : "",
     };
   }
 
@@ -2982,6 +2987,11 @@
     el.a.dim.value = String(value.wallpaperDim);
     el.a.blur.value = String(value.wallpaperBlur);
     el.a.theme.value = value.theme;
+    el.a.cardTransparency.value = String(value.cardTransparency);
+    el.a.cardBlur.value = String(value.cardBlur);
+    el.a.cardRadius.value = String(value.cardRadius);
+    el.a.accentEnabled.checked = Boolean(value.accentColor);
+    el.a.accentColor.value = value.accentColor || "#5ce0c4";
     wallpaperDraft = value.wallpapers.map((item) => ({ ...item }));
     appearancePreviewFailures.avatar = false;
     appearancePreviewFailures.favicon = false;
@@ -3327,6 +3337,14 @@
     const { errors, warnings } = inspectAppearanceDraft(draft, api);
     el.a.dimValue.textContent = `${draft.wallpaperDim}%`;
     el.a.blurValue.textContent = `${draft.wallpaperBlur}px`;
+    el.a.cardTransparencyValue.textContent = `${draft.cardTransparency}%`;
+    el.a.cardBlurValue.textContent = `${draft.cardBlur}px`;
+    el.a.cardRadiusValue.textContent = `${draft.cardRadius}px`;
+    const sample = el.appearancePreview.querySelector(".preview-card");
+    sample.style.background = `rgba(18, 24, 32, ${(100 - draft.cardTransparency) / 100})`;
+    sample.style.backdropFilter = `blur(${draft.cardBlur}px)`;
+    sample.style.borderRadius = `${draft.cardRadius}px`;
+    sample.style.setProperty("--accent", draft.accentColor || "#5ce0c4");
 
     const safe = (value) => (api.isSafeImageUrl(value) ? value : "");
     // 预览的壁纸优先级：列表里点选的那张 > 「页面壁纸」字段。
@@ -3500,7 +3518,7 @@
     el.appearanceStatus.textContent =
       "已填入默认值（默认图标 /images/favicon.svg，无壁纸，可选背景清空）；点「保存并提交」后生效。";
   });
-  for (const input of [el.a.avatar, el.a.favicon, el.a.dim, el.a.blur, el.a.theme]) {
+  for (const input of [el.a.avatar, el.a.favicon, el.a.dim, el.a.blur, el.a.theme, el.a.cardTransparency, el.a.cardBlur, el.a.cardRadius, el.a.accentEnabled, el.a.accentColor]) {
     input.addEventListener("input", renderAppearancePreview);
   }
   // 手改「页面壁纸」= 想看的站点默认背景变了，预览跟随它，不再停留在某张可选背景上。

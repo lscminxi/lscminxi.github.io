@@ -7,7 +7,7 @@
 <section class="toolbox" aria-labelledby="toolbox-heading">
   <div class="toolbox-heading">
     <div><span class="toolbox-kicker">TOOLS FOR YOUR IDEAS</span><h2 id="toolbox-heading">随手工具</h2></div>
-    <span class="toolbox-count">01 / TOOL</span>
+    <span class="toolbox-count">02 / TOOLS</span>
   </div>
   <div class="toolbox-grid">
     <a class="toolbox-card" href="<%- url_for('/editor/') %>">
@@ -19,6 +19,12 @@
       <h3>Markdown 编辑器</h3>
       <p>边写边预览，支持公式、折叠框和交互图表。草稿只保存在当前浏览器。</p>
       <span class="toolbox-link">开始写作 <span aria-hidden="true">→</span></span>
+    </a>
+    <a class="toolbox-card" href="<%- url_for('/solution-formatter/') %>">
+      <div class="toolbox-card-top"><span class="toolbox-icon" aria-hidden="true">Aa</span><span class="toolbox-arrow" aria-hidden="true">↗</span></div>
+      <span class="toolbox-label">FORMAT &amp; REVIEW</span><h3>题解格式化</h3>
+      <p>使用 Solution Formatter 整理题解，支持差异对比、公式替换规则和代码格式化。</p>
+      <span class="toolbox-link">开始整理 <span aria-hidden="true">→</span></span>
     </a>
   </div>
 </section>

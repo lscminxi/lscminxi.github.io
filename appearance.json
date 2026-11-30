@@ -31,5 +31,9 @@
       "label": "c743a36dcd37380c9ced8eef1925fe3c252491837"
     }
   ],
-  "theme": "auto"
+  "theme": "auto",
+  "cardTransparency": 0,
+  "cardBlur": 0,
+  "cardRadius": 9,
+  "accentColor": ""
 }

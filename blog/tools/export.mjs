@@ -8,7 +8,7 @@ import { fileURLToPath } from 'node:url';
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 const publicDir = join(root, 'blog/public');
 const manifestPath = join(root, '.blog-output.json');
-const allowed = /\.(html|css|js|json|svg|png|jpe?g|webp|gif|ico|xml|txt|woff2?|ttf|pdf)$/i;
+const allowed = /\.(html|css|js|json|svg|png|jpe?g|webp|gif|ico|xml|txt|woff2?|ttf|pdf|wasm|zip)$/i;
 function validate(path) {
   assert.equal(typeof path, 'string');
   assert(path && !path.includes('\\') && !path.startsWith('/'), `Invalid output: ${path}`);

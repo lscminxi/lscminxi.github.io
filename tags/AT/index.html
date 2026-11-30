@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="zh-CN" data-theme-default="auto" data-wallpaper="on" data-wallpaper-src="/images/c743a36dcd37380c9ced8eef1925fe3c252491837.png" data-wallpaper-dim="0" data-wallpaper-blurpx="0">
+<html lang="zh-CN" style="--card-opacity:1;--card-blur:0px;--card-radius:9px;" data-theme-default="auto" data-wallpaper="on" data-wallpaper-src="/images/c743a36dcd37380c9ced8eef1925fe3c252491837.png" data-wallpaper-dim="0" data-wallpaper-blurpx="0">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -13,10 +13,10 @@
   <meta property="og:url" content="https://lscminxi.github.io/tags/AT/index.html">
   <link rel="canonical" href="https://lscminxi.github.io/tags/AT/index.html">
     <script src="/js/theme.js?v=theme-1"></script>
-  <script src="/js/wallpaper.js?v=wallpaper-2"></script>
+  <script src="/js/wallpaper.js?v=wallpaper-cards-1"></script>
   <link rel="icon" type="image/png" href="https://cdn.luogu.com.cn/upload/usericon/1549479.png">
   <link rel="apple-touch-icon" href="https://cdn.luogu.com.cn/upload/usericon/1549479.png">
-  <link rel="stylesheet" href="/css/main.css?v=header-sticky-1">
+  <link rel="stylesheet" href="/css/main.css?v=cards-1">
   <link rel="stylesheet" href="/vendor/katex/katex.min.css">
   <style>
     :root {
@@ -100,6 +100,14 @@
     <div class="wallpaper-tune">
       <label for="wallpaper-dim"><span>压暗</span><input id="wallpaper-dim" type="range" min="0" max="95" step="1"><output id="wallpaper-dim-value" for="wallpaper-dim"></output></label>
       <label for="wallpaper-blur"><span>模糊</span><input id="wallpaper-blur" type="range" min="0" max="20" step="1"><output id="wallpaper-blur-value" for="wallpaper-blur"></output></label>
+    </div>
+    <h3 class="wallpaper-look-title">卡片与主题色</h3>
+    <p class="wallpaper-lead">即时预览并保存在此浏览器，不影响其他访客。</p>
+    <div class="wallpaper-tune">
+      <label for="look-transparency"><span>卡片透明度</span><input id="look-transparency" type="range" min="0" max="90" step="1"><output id="look-transparency-value"></output></label>
+      <label for="look-blur"><span>卡片毛玻璃</span><input id="look-blur" type="range" min="0" max="20" step="1"><output id="look-blur-value"></output></label>
+      <label for="look-radius"><span>卡片圆角</span><input id="look-radius" type="range" min="0" max="32" step="1"><output id="look-radius-value"></output></label>
+      <label for="look-accent"><span>自定义强调色</span><input id="look-accent-enabled" type="checkbox" aria-label="启用自定义强调色"><input id="look-accent" type="color" value="#5ce0c4" aria-label="强调色"></label>
     </div>
     <div class="wallpaper-actions">
       <button class="wallpaper-plain" id="wallpaper-reset" type="button">恢复站点默认</button>

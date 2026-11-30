@@ -61,7 +61,7 @@ assert(index.includes("data-open-wallpaper"), "Background picker trigger is miss
 for (const id of ["wallpaper-save-current", "wallpaper-saved-grid", "wallpaper-saved-note", "wallpaper-saved-empty"]) {
   assert(index.includes(`id="${id}"`), `Logged-in wallpaper saving UI is missing: #${id}`);
 }
-assert(index.includes("/js/wallpaper.js?v=wallpaper-2"), "Wallpaper script must use the saved-wallpaper cache version");
+assert(index.includes("/js/wallpaper.js?v=wallpaper-cards-1"), "Wallpaper script must use the saved-wallpaper cache version");
 const defaultSrc = /data-wallpaper-src="([^"]*)"/.exec(index);
 assert.equal(
   decoded(defaultSrc?.[1] ?? ""),
@@ -162,6 +162,14 @@ for (const rule of [wallpaperRule?.[1] || "", icon[1], avatar?.[1] || ""]) {
   assert(!/(?:javascript|vbscript|data)\s*:/i.test(rule), `Forbidden scheme in appearance value: ${rule}`);
 }
 // An empty blog is valid, including after deleting the last post.
+
+// The standalone formatter is built by Vite with relative assets. Verify entry
+// points explicitly; the general link checker below only follows root URLs.
+const formatterIndex = await readFile(join(root, "solution-formatter", "index.html"), "utf8");
+for (const [, asset] of formatterIndex.matchAll(/(?:src|href)="(\.\/assets\/[^"?#]+)"/g)) {
+  await stat(join(root, "solution-formatter", asset));
+}
+await stat(join(root, "solution-formatter", "source.zip"));
 
 const errors = [];
 const checked = new Set();
