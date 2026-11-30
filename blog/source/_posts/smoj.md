@@ -6,4 +6,5 @@ categories:
 tags:
   - SM
 ---
-[链接](https://zsoj.gbfish.cn/file/239/Hydro-UI-Beautifier-1.7.8.user.js)
+[链接](https://cdn.jsdelivr.net/gh/lscminxi/hydro-better@main/Hydro-UI-Beautifier.user.js)
+
