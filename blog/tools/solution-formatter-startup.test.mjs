@@ -21,6 +21,28 @@ test('formatter mounts even when browser storage is unavailable', async () => {
     w.eval(code);
     await new Promise(resolve => setTimeout(resolve, 150));
     assert.match(w.document.querySelector('#app').textContent, /格式化并展示差异/);
-    assert(w.document.querySelector('.cm-content'), 'CodeMirror editor is mounted');
+    assert(w.document.querySelector('#solution-editor'), 'Markdown textarea is mounted');
+  } finally { dom.window.close(); }
+});
+
+test('settings page exposes grouped math rules and persists changes', async () => {
+  const html = await readFile('source/solution-formatter/index.html', 'utf8');
+  const src = html.match(/src="\.\/assets\/([^"]+\.js)"/)[1];
+  const { code } = await transform(await readFile(`source/solution-formatter/assets/${src}`, 'utf8'), { format: 'iife' });
+  const dom = new JSDOM('<div id="app"></div>', { url: 'https://example.com/solution-formatter/#/config', runScripts: 'outside-only', pretendToBeVisual: true, virtualConsole: new VirtualConsole() });
+  try {
+    const w = dom.window;
+    w.ResizeObserver = class { observe() {} unobserve() {} disconnect() {} };
+    w.matchMedia = () => ({ matches: false, addListener() {}, removeListener() {}, addEventListener() {}, removeEventListener() {} });
+    w.eval(code);
+    await new Promise(resolve => setTimeout(resolve, 100));
+    assert.equal(w.document.querySelectorAll('.settings-group').length, 3);
+    const checkbox = w.document.querySelector('.settings-rule input');
+    const checked = checkbox.checked;
+    checkbox.click();
+    await new Promise(resolve => setTimeout(resolve, 30));
+    assert.notEqual(checkbox.checked, checked);
+    assert(w.localStorage.getItem('minxi.solution-formatter.state'));
+    assert(w.document.querySelector('.settings-back'));
   } finally { dom.window.close(); }
 });
