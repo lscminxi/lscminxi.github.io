@@ -1,0 +1,12 @@
+<div class="page-heading"><div class="eyebrow"><%= page.eyebrow %></div><h1><%= page.title %></h1><p><%= page.description %></p></div>
+<link rel="stylesheet" href="<%- url_for('/formatter-app/assets/app.css') %>?v=blog-2">
+<section aria-label="题解格式化">
+  <div id="solution-formatter-app"><p id="formatter-loading">正在加载格式化器，请稍候……</p><p>如果无法加载，请刷新页面，或<a href="https://tj.imken.dev/">打开原版格式化器</a>。</p></div>
+</section>
+<script>
+(function () {
+  function report() { var note = document.getElementById('formatter-loading'); if (note) note.textContent = '格式化器没有成功加载，请检查浏览器是否允许 JavaScript。'; }
+  window.addEventListener('error', report, true); window.addEventListener('unhandledrejection', report); setTimeout(report, 15000);
+})();
+</script>
+<script type="module" src="<%- url_for('/formatter-app/assets/app.js') %>?v=blog-2"></script>

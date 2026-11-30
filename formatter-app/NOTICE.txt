@@ -1,0 +1,15 @@
+Solution Formatter by Imken Luo
+Original: https://github.com/immccn123/lg-solution-formatter
+Upstream commit: 05919462785c4e381b85af48fa807a5753fc8f1e
+Web application: AGPL-3.0-only (see packages/solfmt-web/LICENSE in source.zip).
+Other upstream parts: MIT (see LICENSE in source.zip).
+
+This distribution includes the complete corresponding source in source.zip.
+Changes: relative asset paths; local-storage key isolation; await formatting before
+copy; a return/source/notice banner; removed third-party analytics; zh-CN lang;
+startup fallback and recovery when browser storage is disabled or malformed;
+redesigned settings and replaced the input editor with a Markdown textarea;
+restyled the application shell, actions, and diff editor; integrated it into the blog layout and made the initial editor empty.
+To rebuild, unpack source.zip, install pnpm 10, run `pnpm install --frozen-lockfile`,
+then `pnpm --filter @imkdown/solfmt-web build`. Copy the resulting dist contents
+here, preserving source.zip and this notice. The formatter saves its draft locally.

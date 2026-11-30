@@ -21,6 +21,10 @@ const DEFAULTS = Object.freeze({
   wallpaperDim: 62, // 0–95：壁纸压暗程度（百分比），保证深色主题下的可读性
   wallpaperBlur: 0, // 0–20：壁纸模糊半径（px）
   wallpapers: Object.freeze([]), // 访客可自选的壁纸库；站点默认壁纸由 wallpaper 决定
+  cardTransparency: 0, // 0–90，卡片背景透明度
+  cardBlur: 0, // 0–20px，卡片毛玻璃模糊
+  cardRadius: 9, // 0–32px，卡片圆角
+  accentColor: '', // 留空使用当前浅色/深色主题默认强调色
   theme: 'auto', // 新访客看到的主题：auto（跟随系统）/ light / dark
 });
 
@@ -352,6 +356,10 @@ function resolveAppearance(input) {
     wallpaperBlur: clampNumber(source.wallpaperBlur, 0, 20, DEFAULTS.wallpaperBlur),
     wallpapers: resolveWallpaperGallery(source.wallpapers),
     theme: normalizeTheme(source.theme),
+    cardTransparency: clampNumber(source.cardTransparency ?? DEFAULTS.cardTransparency, 0, 90, DEFAULTS.cardTransparency),
+    cardBlur: clampNumber(source.cardBlur ?? DEFAULTS.cardBlur, 0, 20, DEFAULTS.cardBlur),
+    cardRadius: clampNumber(source.cardRadius ?? DEFAULTS.cardRadius, 0, 32, DEFAULTS.cardRadius),
+    accentColor: typeof source.accentColor === "string" && /^#[0-9a-f]{6}$/i.test(source.accentColor) ? source.accentColor.toLowerCase() : "",
   };
 }
 

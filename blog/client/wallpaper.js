@@ -26,6 +26,46 @@ const numberOr = (value, fallback) => {
   return Number.isFinite(number) ? number : fallback;
 };
 
+// 卡片外观与壁纸独立保存在本机；站点默认值来自服务端安全渲染的 CSS 变量。
+const LOOK_KEY = 'minxi.card-appearance';
+const lookDefaults = appearance.resolveAppearance({
+  cardTransparency: 100 - Number(root.style.getPropertyValue('--card-opacity') || 1) * 100,
+  cardBlur: parseFloat(root.style.getPropertyValue('--card-blur')) || 0,
+  cardRadius: numberOr(parseFloat(root.style.getPropertyValue('--card-radius')), appearance.DEFAULTS.cardRadius),
+  accentColor: root.style.getPropertyValue('--accent').trim(),
+});
+let look = lookDefaults;
+function applyLook(value) {
+  look = appearance.resolveAppearance({ ...lookDefaults, ...value });
+  root.style.setProperty('--card-opacity', String((100 - look.cardTransparency) / 100));
+  root.style.setProperty('--card-blur', `${look.cardBlur}px`);
+  root.style.setProperty('--card-radius', `${look.cardRadius}px`);
+  if (look.accentColor) root.style.setProperty('--accent', look.accentColor);
+  else root.style.removeProperty('--accent');
+  if (look.cardTransparency || look.cardBlur || look.cardRadius !== 9) root.dataset.cardCustom = 'on';
+  else delete root.dataset.cardCustom;
+}
+function readLook() {
+  try { const value = JSON.parse(localStorage.getItem(LOOK_KEY)); return value && typeof value === 'object' && !Array.isArray(value) ? value : {}; }
+  catch { return {}; }
+}
+function saveLook(value) {
+  applyLook(value);
+  try { localStorage.setItem(LOOK_KEY, JSON.stringify({ cardTransparency: look.cardTransparency, cardBlur: look.cardBlur, cardRadius: look.cardRadius, accentColor: look.accentColor })); } catch {}
+  renderLook();
+}
+function renderLook() {
+  for (const [id, value, unit] of [['transparency', look.cardTransparency, '%'], ['blur', look.cardBlur, 'px'], ['radius', look.cardRadius, 'px']]) {
+    const input = document.querySelector(`#look-${id}`), output = document.querySelector(`#look-${id}-value`);
+    if (input) input.value = String(value);
+    if (output) output.textContent = `${value}${unit}`;
+  }
+  const enabled = document.querySelector('#look-accent-enabled'), color = document.querySelector('#look-accent');
+  if (enabled) enabled.checked = Boolean(look.accentColor);
+  if (color) color.value = look.accentColor || '#5ce0c4';
+}
+applyLook(readLook());
+
 // 构建时渲染在 <html> 上的状态（layout.ejs）：恢复「站点默认」时原样还原，不需要联网。
 const initial = {
   wallpaper: root.dataset.wallpaper || '',
@@ -402,6 +442,7 @@ function choose({ mode, id = '', url = '' }) {
 function renderDialog() {
   const grid = $('#wallpaper-grid');
   if (!grid) return;
+  renderLook();
   const previous = [...grid.querySelectorAll('.wallpaper-tile')];
   const focusedIndex = previous.indexOf(document.activeElement?.closest?.('.wallpaper-tile'));
   grid.textContent = '';
@@ -502,7 +543,10 @@ function wireDialog() {
   $('#wallpaper-reset')?.addEventListener('click', () => {
     writeStored(null);
     apply(null, { ready: galleryReady });
-    setStatus('已恢复站点默认背景。', 'ok');
+    try { localStorage.removeItem(LOOK_KEY); } catch {}
+    applyLook(lookDefaults);
+    renderLook();
+    setStatus('已恢复站点默认背景和卡片外观。', 'ok');
   });
   $('#wallpaper-url-form')?.addEventListener('submit', (event) => {
     event.preventDefault();
@@ -514,6 +558,13 @@ function wireDialog() {
     input.value = chosen.url;
     setStatus('已使用你填写的地址，只影响这台设备。', 'ok');
   });
+  for (const [id, field] of [['transparency', 'cardTransparency'], ['blur', 'cardBlur'], ['radius', 'cardRadius']]) {
+    const input = $(`#look-${id}`);
+    input?.addEventListener('input', () => saveLook({ ...look, [field]: Number(input.value) }));
+  }
+  const color = $('#look-accent'), enabled = $('#look-accent-enabled');
+  enabled?.addEventListener('change', () => saveLook({ ...look, accentColor: enabled.checked ? color.value : '' }));
+  color?.addEventListener('input', () => saveLook({ ...look, accentColor: color.value }));
   const dim = $('#wallpaper-dim');
   dim?.addEventListener('input', () => tune({ dim: Number(dim.value) }));
   const blur = $('#wallpaper-blur');

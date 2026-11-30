@@ -117,7 +117,7 @@ const teardown = async (dom) => {
 /* ---------------- 共享规则（前后台一致） ---------------- */
 
 test("missing, malformed or hostile appearance data always falls back to safe defaults", () => {
-  const fallback = { avatar: "", wallpaper: "", favicon: "/images/favicon.svg", wallpaperDim: 62, wallpaperBlur: 0, wallpapers: [], theme: "auto" };
+  const fallback = { avatar: "", wallpaper: "", favicon: "/images/favicon.svg", wallpaperDim: 62, wallpaperBlur: 0, wallpapers: [], theme: "auto", cardTransparency: 0, cardBlur: 0, cardRadius: 9, accentColor: "" };
   for (const input of [null, undefined, 0, "", "nope", [], true]) {
     assert.deepEqual(appearance.resolveAppearance(input), fallback);
   }
@@ -131,7 +131,7 @@ test("missing, malformed or hostile appearance data always falls back to safe de
   });
   assert.deepEqual(hostile, {
     avatar: "", wallpaper: "", favicon: "/images/favicon.svg", wallpaperDim: 95, wallpaperBlur: 0,
-    wallpapers: [{ id: "ok", url: "https://ok/x.png", label: "" }], theme: "auto",
+    wallpapers: [{ id: "ok", url: "https://ok/x.png", label: "" }], theme: "auto", cardTransparency: 0, cardBlur: 0, cardRadius: 9, accentColor: "",
   });
 });
 
@@ -274,6 +274,7 @@ test("saving commits sanitized JSON to source/_data/appearance.json with the fil
       wallpaperBlur: 14,
       wallpapers: [],
       theme: "auto",
+      cardTransparency: 0, cardBlur: 0, cardRadius: 9, accentColor: "",
     });
     await wait(() => files.get(appearancePath).text === write.decoded);
     await wait(() => $("#appearance-status").textContent.includes("已提交"));
@@ -364,7 +365,7 @@ test("a missing or malformed config file still lets the admin create it", async 
     $("#appearance-save").click();
     await wait(() => state.writes.length === 1);
     assert.equal(state.writes[0].sha, "appearance-sha", "Repairs the existing file instead of creating a new one");
-    assert.deepEqual(JSON.parse(state.writes[0].decoded), { avatar: "", wallpaper: "", favicon: "/images/favicon.svg", wallpaperDim: 62, wallpaperBlur: 0, wallpapers: [], theme: "auto" });
+    assert.deepEqual(JSON.parse(state.writes[0].decoded), { avatar: "", wallpaper: "", favicon: "/images/favicon.svg", wallpaperDim: 62, wallpaperBlur: 0, wallpapers: [], theme: "auto", cardTransparency: 0, cardBlur: 0, cardRadius: 9, accentColor: "" });
     await settleBuild($);
   } finally {
     await teardown(dom);
@@ -468,7 +469,7 @@ test("a hostile appearance.json cannot inject markup or CSS into the built site"
     assert(built.includes('<span class="avatar-mark">m<span>_</span></span>'), "Falls back to the letter avatar");
     assert(!built.includes("avatar-image"));
     const published = JSON.parse(await readFile(join(temp, "blog/public/appearance.json"), "utf8"));
-    assert.deepEqual(published, { avatar: "", wallpaper: "", favicon: "/images/favicon.svg", wallpaperDim: 95, wallpaperBlur: 0, wallpapers: [], theme: "auto" });
+    assert.deepEqual(published, { avatar: "", wallpaper: "", favicon: "/images/favicon.svg", wallpaperDim: 95, wallpaperBlur: 0, wallpapers: [], theme: "auto", cardTransparency: 0, cardBlur: 0, cardRadius: 9, accentColor: "" });
   } finally {
     await rm(temp, { recursive: true, force: true });
   }
@@ -711,4 +712,29 @@ test("the checked-in appearance.json survives a round trip unchanged", async () 
   for (const key of ["avatar", "wallpaper", "favicon"]) {
     assert(appearance.isSafeImageUrl(configured[key]), `${key} must be a safe URL`);
   }
+});
+
+
+test("card appearance clamps values and rejects unsafe colors", () => {
+  const result = appearance.resolveAppearance({ cardTransparency: 150, cardBlur: -1, cardRadius: 22, accentColor: '#Ab12Ef' });
+  assert.deepEqual([result.cardTransparency, result.cardBlur, result.cardRadius, result.accentColor], [90, 0, 22, '#ab12ef']);
+  assert.equal(appearance.resolveAppearance({ accentColor: '#fff; color:red' }).accentColor, '');
+});
+
+test("card controls are previewed and saved", async () => {
+  const { dom, $, w, state } = await setup();
+  try {
+    await openAppearanceTab($);
+    for (const [id, value] of [['#a-card-transparency', '45'], ['#a-card-blur', '8'], ['#a-card-radius', '18'], ['#a-accent-color', '#ff3344']]) {
+      $(id).value = value; $(id).dispatchEvent(new w.Event('input'));
+    }
+    $('#a-accent-enabled').checked = true;
+    $('#a-accent-enabled').dispatchEvent(new w.Event('input'));
+    assert.equal($('#appearance-preview .preview-card').style.borderRadius, '18px');
+    $('#appearance-save').click();
+    await wait(() => state.writes.length === 1);
+    const saved = JSON.parse(state.writes[0].decoded);
+    assert.deepEqual([saved.cardTransparency, saved.cardBlur, saved.cardRadius, saved.accentColor], [45, 8, 18, '#ff3344']);
+    await settleBuild($);
+  } finally { await teardown(dom); }
 });

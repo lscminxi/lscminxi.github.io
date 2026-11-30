@@ -4867,3 +4867,43 @@ body.zen-editing .public-editor-meta, body.zen-editing .public-editor-actions, b
   .desktop-nav { gap: 8px; }
 }
 @media (prefers-reduced-motion: reduce) { .toolbox-card { transition: none; } .toolbox-card:hover { transform: none; } }
+
+/* 管理员设置的卡片外观；仅在改变默认值时启用，避免旧配置改变外观。 */
+html[data-card-custom="on"] :is(.post-card, .profile-card, .tag-tile, .toolbox-card) {
+  border-radius: var(--card-radius);
+  background: color-mix(in srgb, var(--panel) calc(var(--card-opacity) * 100%), transparent);
+  backdrop-filter: blur(var(--card-blur));
+}
+html[data-card-custom="on"] .post-card:hover {
+  background: color-mix(in srgb, var(--panel-raised) calc(var(--card-opacity) * 100%), transparent);
+}
+/* 原生 details 的边框在浅色背景上显黑：外圈及分隔线使用提示框自身颜色。 */
+.article-content .fold-box { border-color: var(--fold-tint); border-left-color: var(--fold-color); }
+.article-content .fold-box[open] > summary { border-bottom-color: var(--fold-tint); }
+.formatter { display: grid; gap: 12px; }
+.formatter p { color: var(--muted); line-height: 1.8; }
+.formatter a { color: var(--accent); }
+.formatter textarea { width: 100%; min-height: 240px; resize: vertical; padding: 16px; border: 1px solid var(--line); border-radius: var(--card-radius, 9px); background: var(--panel); color: var(--text); font: 14px/1.7 monospace; }
+.formatter-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; }
+.formatter-actions button { padding: 9px 15px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel); color: var(--accent); cursor: pointer; }
+.formatter-actions span { color: var(--muted); }
+.wallpaper-look-title { margin: 18px 0 6px; font-size: 14px; color: var(--text); }
+
+/* Accepted 是独立的成功状态，不随访客强调色改变。 */
+.floating-tag, .floating-tag > span { color: #5ce0c4; }
+html[data-theme="light"] .floating-tag, html[data-theme="light"] .floating-tag > span { color: #0f7a6a; }
+/* 分类选中态的轮廓、背景与文字一起跟随强调色。 */
+.filter.active, html[data-theme="light"] .filter.active {
+  color: var(--accent);
+  border-color: color-mix(in srgb, var(--accent) 45%, transparent);
+  background: color-mix(in srgb, var(--accent) 13%, var(--panel));
+}
+/* 标签、代码窗同样参与外观调整；窗内的条带也不能保留不透明底色。 */
+html[data-card-custom="on"] :is(.post-tags a, .tag-cloud a, .code-window) {
+  border-radius: var(--card-radius);
+  background: color-mix(in srgb, var(--panel) calc(var(--card-opacity) * 100%), transparent);
+  backdrop-filter: blur(var(--card-blur));
+}
+html[data-card-custom="on"] .code-window :is(.window-bar, .window-bottom) {
+  background: color-mix(in srgb, var(--panel-raised) calc(var(--card-opacity) * 100%), transparent);
+}

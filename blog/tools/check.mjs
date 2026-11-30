@@ -61,7 +61,7 @@ assert(index.includes("data-open-wallpaper"), "Background picker trigger is miss
 for (const id of ["wallpaper-save-current", "wallpaper-saved-grid", "wallpaper-saved-note", "wallpaper-saved-empty"]) {
   assert(index.includes(`id="${id}"`), `Logged-in wallpaper saving UI is missing: #${id}`);
 }
-assert(index.includes("/js/wallpaper.js?v=wallpaper-2"), "Wallpaper script must use the saved-wallpaper cache version");
+assert(index.includes("/js/wallpaper.js?v=wallpaper-cards-1"), "Wallpaper script must use the saved-wallpaper cache version");
 const defaultSrc = /data-wallpaper-src="([^"]*)"/.exec(index);
 assert.equal(
   decoded(defaultSrc?.[1] ?? ""),
@@ -162,6 +162,11 @@ for (const rule of [wallpaperRule?.[1] || "", icon[1], avatar?.[1] || ""]) {
   assert(!/(?:javascript|vbscript|data)\s*:/i.test(rule), `Forbidden scheme in appearance value: ${rule}`);
 }
 // An empty blog is valid, including after deleting the last post.
+
+// 题解格式化器的 Vue 资源与源码应随博客页面一起发布。
+const formatterIndex = await readFile(join(root, "solution-formatter", "index.html"), "utf8");
+assert(formatterIndex.includes('id="solution-formatter-app"'), "Formatter mount point missing");
+for (const file of ["assets/app.js", "assets/app.css", "source.zip"]) await stat(join(root, "formatter-app", file));
 
 const errors = [];
 const checked = new Set();
