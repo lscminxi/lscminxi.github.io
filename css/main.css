@@ -1010,8 +1010,13 @@ svg {
   background: var(--panel);
   transition: border-color 0.2s;
 }
-.tag-tile:hover {
-  border-color: #49796b;
+.tag-tile:hover,
+.tag-tile:focus-visible {
+  border-color: var(--accent);
+}
+.tag-tile:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
 }
 .tag-tile-index {
   font: 9px var(--mono);
@@ -2991,9 +2996,6 @@ html[data-theme="light"] .tag-cloud a {
 html[data-theme="light"] .tag-cloud a:hover {
   border-color: #8cbbad;
 }
-html[data-theme="light"] .tag-tile:hover {
-  border-color: #8cbbad;
-}
 html[data-theme="light"] .post-tags a {
   border-color: #e2e8f1;
   background: #f6f9fc;
@@ -3248,9 +3250,6 @@ html[data-theme="light"] .footer-tech > span {
 html[data-theme="light"] .pagination .current {
   background: #e7f5f1;
 }
-html[data-theme="light"] .tag-tile:hover {
-  border-color: #8cbbad;
-}
 html[data-theme="light"] .article-meta {
   color: #5f6d7d;
 }
@@ -3409,18 +3408,20 @@ html[data-theme="light"] .article-content .plot-tooltip {
   color: var(--muted);
   padding: 0;
 }
-.theme-toggle:hover {
-  color: var(--text);
-  border-color: #48675e;
+.theme-toggle:hover,
+.theme-toggle:focus-visible {
+  color: var(--accent);
+  border-color: var(--accent);
+}
+.theme-toggle:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
 }
 .theme-toggle [data-theme-icon][hidden] {
   display: none;
 }
 html[data-theme="light"] .theme-toggle {
   background: #ffffff;
-}
-html[data-theme="light"] .theme-toggle:hover {
-  border-color: #a7c4b7;
 }
 /* 后台：主题三选一 */
 .theme-options {
