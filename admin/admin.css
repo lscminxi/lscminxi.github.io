@@ -1297,3 +1297,35 @@ html[data-theme="light"][data-wallpaper="on"] .admin-body .statusbar,
 html[data-theme="light"][data-wallpaper="on"] .admin-body .tab.active {
   background: rgba(244, 248, 252, 0.9);
 }
+
+/* 后台卡片沿用前台访客的本机外观，默认值不改动旧版样式。 */
+html[data-card-custom="on"] .admin-body .panel {
+  border-radius: var(--card-radius);
+  background: color-mix(in srgb, var(--panel) calc(var(--card-opacity) * 100%), transparent);
+  backdrop-filter: blur(var(--card-blur));
+}
+html[data-card-custom="on"] .admin-body :is(.row, .editor-guide, .code-area, #post-preview) {
+  border-radius: var(--card-radius);
+  background: color-mix(in srgb, var(--panel-raised) calc(var(--card-opacity) * 100%), transparent);
+  backdrop-filter: blur(var(--card-blur));
+}
+/* admin.css 在主样式之后载入，因此交互态在这里也使用统一的语义色。 */
+:is(html, html[data-theme]) .admin-body .btn:not(.danger):not(:disabled):hover {
+  border-color: var(--accent); color: var(--accent);
+}
+:is(html, html[data-theme]) .admin-body .btn:not(.danger):focus-visible {
+  outline: 2px solid var(--accent); outline-offset: 2px;
+}
+:is(html, html[data-theme]) .admin-body .btn.primary:not(.danger),
+:is(html, html[data-theme]) .admin-body .preview-modes .btn[aria-pressed="true"]:not(.danger) {
+  color: var(--accent); border-color: var(--accent); background: var(--control-accent-bg);
+}
+:is(html, html[data-theme]) .admin-body .btn.primary:not(.danger):not(:disabled):hover,
+:is(html, html[data-theme]) .admin-body .preview-modes .btn[aria-pressed="true"]:not(.danger):not(:disabled):hover {
+  background: var(--control-accent-hover);
+}
+:is(html, html[data-theme]) .admin-body :is(.field input, .field select, .code-area):focus { border-color: var(--accent); }
+:is(html, html[data-theme]) .admin-body .taxonomy-option.selected,
+:is(html, html[data-theme]) .admin-body .tab.active {
+  border-color: var(--accent); color: var(--accent); background: var(--control-accent-bg);
+}
