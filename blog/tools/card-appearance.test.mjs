@@ -22,3 +22,13 @@ test('button and tag interaction styles use accent tokens and override light the
   assert.match(overrides, /\.taxonomy-option\.selected\s*\{[^}]*background:\s*var\(--control-accent-bg\)/);
   assert.match(css, /\.btn\.danger\s*\{[^}]*color:\s*#f0a3a8/);
 });
+
+test('selection and admin badges derive from the active accent', async () => {
+  const css = await readFile('themes/minxi/source/css/main.css', 'utf8');
+  const admin = await readFile('source/admin/admin.css', 'utf8');
+  assert.match(css, /::selection\s*\{\s*background:\s*color-mix\(in srgb, var\(--accent\)/);
+  assert.match(css, /html\[data-theme="light"\] ::selection\s*\{\s*background:\s*color-mix\(in srgb, var\(--accent\)/);
+  assert.match(admin, /:is\(\.taxonomy-chip, \.chip\.ok, \.count, \.admin-user\)\s*\{[^}]*var\(--accent\)/);
+  assert.match(admin, /\.admin-body \.taxonomy-chip\s*\{[^}]*var\(--control-accent-bg\)/);
+  assert.match(admin, /\.chip\.err\s*\{[^}]*#f0a3a8/);
+});

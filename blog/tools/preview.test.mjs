@@ -1200,3 +1200,20 @@ test('display delimiter normalization does not alter code or inline display math
   const source = '```tex\n$$  \nx\n$$  \n```\n\n`$$  `\n\n行内 $$x$$  后文';
   assert.equal(preprocess(source), source);
 });
+
+test('preview inherits only a safe custom accent and updates without reloading', async () => {
+  const root = dom.window.document.documentElement;
+  root.style.setProperty('--accent', '#ff88aa');
+  const doc = preview('[链接](https://example.com)');
+  assert.equal(doc.documentElement.style.getPropertyValue('--accent'), '#ff88aa');
+  assert(doc.querySelector('.article-content a'));
+  root.style.setProperty('--accent', '#225588');
+  assert(dom.window.MinxiPreview.patch(doc, { body: '[链接](https://example.com)' }));
+  assert.equal(doc.documentElement.style.getPropertyValue('--accent'), '#225588');
+  root.style.removeProperty('--accent');
+  dom.window.MinxiPreview.enhance(doc);
+  assert.equal(doc.documentElement.style.getPropertyValue('--accent'), '');
+  root.style.setProperty('--accent', 'red; background:url(https://evil.test)');
+  assert.equal(preview('内容').documentElement.style.getPropertyValue('--accent'), '');
+  root.style.removeProperty('--accent');
+});
