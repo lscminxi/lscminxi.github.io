@@ -156,3 +156,29 @@ test('public editor inserts warning and error fold boxes locally', async () => {
     } finally { dom.window.close(); }
   }
 });
+
+test('all offline LaTeX picker symbols render and fraction templates include both arguments', async () => {
+  const dom = await editor();
+  try {
+    const w = dom.window, d = w.document;
+    const body = d.querySelector('#public-f-body');
+    d.querySelector('#public-insert-latex-symbol').click();
+    const cards = [...d.querySelectorAll('#public-latex-symbol-grid .latex-symbol-card')];
+    assert(cards.length > 100, 'all symbol categories are rendered');
+    const failed = cards.filter(card => card.querySelector('.katex-error')).map(card => card.querySelector('.latex-symbol-name').textContent);
+    assert.deepEqual(failed, [], `Invalid KaTeX previews: ${failed.join(', ')}`);
+    for (const command of ['\\frac', '\\dfrac', '\\tfrac', '\\cfrac']) {
+      const search = d.querySelector('#public-latex-symbol-search');
+      search.value = command;
+      search.dispatchEvent(new w.Event('input', { bubbles: true }));
+      const card = [...d.querySelectorAll('#public-latex-symbol-grid .latex-symbol-card')].find(item => item.querySelector('.latex-symbol-name').textContent === `${command}{}{}`);
+      assert(card, `${command} has numerator and denominator`);
+      assert(card.querySelector('.katex') && !card.querySelector('.katex-error'));
+      card.click();
+      assert(body.value.endsWith(`${command}{}{}`));
+      assert.equal(body.selectionStart, body.value.length - 3, 'cursor is placed in numerator');
+      body.value = ''; body.setSelectionRange(0, 0);
+      d.querySelector('#public-insert-latex-symbol').click();
+    }
+  } finally { dom.window.close(); }
+});
