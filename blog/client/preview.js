@@ -19,6 +19,17 @@ const escape = (text) => String(text).replace(/[&<>"']/g, (c) => ({
 // 增量更新时图块的「源码签名」：交互层（工具栏/读数/缩放状态）会改动 figure
 // 内部 DOM，不能拿 outerHTML 直接比。用 WeakMap 在增强前记下每个 figure 的
 // 原始签名，源码没变就整块保留，连拖到一半的点位、缩放范围都不会被刷新掉。
+// The iframe is a separate document: safely copy only a validated custom accent.
+const previewAccent = () => {
+  const value = document.documentElement.style.getPropertyValue('--accent').trim();
+  return /^#[0-9a-f]{6}$/i.test(value) ? value : '';
+};
+const syncPreviewAccent = (doc) => {
+  if (!doc?.documentElement) return;
+  const accent = previewAccent();
+  if (accent) doc.documentElement.style.setProperty('--accent', accent);
+  else doc.documentElement.style.removeProperty('--accent');
+};
 const figureSignatures = new WeakMap();
 const figureSignature = (figure) => {
   const clone = figure.cloneNode(true);
@@ -148,11 +159,13 @@ window.MinxiPreview = {
     const content = wrapper.innerHTML;
     // 预览跟随后台当前主题（深/浅），网格等主题变量随之切换，与正式页一致。
     const themeAttr = document.documentElement?.dataset?.theme === 'light' ? ' data-theme="light"' : '';
-    return `<!doctype html><html lang="zh-CN"${themeAttr}><head><meta charset="utf-8">
+    const accent = previewAccent();
+    const accentAttr = accent ? ` style="--accent:${accent}"` : '';
+    return `<!doctype html><html lang="zh-CN"${themeAttr}${accentAttr}><head><meta charset="utf-8">
       <meta name="viewport" content="width=device-width,initial-scale=1">
       <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src https: data:;">
       <base href="${escape(location.origin)}/">
-      <link rel="stylesheet" href="/css/main.css?v=accent-controls-1">
+      <link rel="stylesheet" href="/css/main.css?v=accent-details-1">
       <link rel="stylesheet" href="/vendor/katex/katex.min.css">
       <style>body{padding:24px;background:var(--bg);overflow-wrap:anywhere}h1{font-size:33px;line-height:1.55;margin:0 0 12px}.article-content{font-size:16px!important;line-height:2;min-width:0}.article-description{margin-bottom:24px}.preview-empty{color:var(--muted)}</style>
       <title>文章预览</title></head><body>
@@ -166,6 +179,7 @@ window.MinxiPreview = {
   // 的内容，图块源码没变时整块保留（含交互状态）。这样编辑时预览不闪、
   // 不重载样式与公式字体、滚动位置也天然保留。
   patch(doc, { title = '', description = '', body = '', openFolds = [], plotViews = [], graphViews = [] } = {}) {
+    syncPreviewAccent(doc);
     const content = doc?.querySelector?.('.article-content');
     if (!doc || !content) return false;
     const heading = doc.querySelector('h1');
@@ -213,6 +227,7 @@ window.MinxiPreview = {
   // 拖动/缩放/读数的监听器全部由父页面挂到 iframe 文档上（同源才可访问）。
   enhance(root) {
     if (!root) return;
+    syncPreviewAccent(root.nodeType === 9 ? root : root.ownerDocument);
     registerFigureSignatures(root);
     window.MinxiPlots?.initPlots(root);
   },
@@ -225,3 +240,12 @@ window.MinxiPreview = {
     }
   },
 };
+
+// Accent changes do not rebuild the sandbox or lose scroll and expanded folds.
+if (typeof MutationObserver !== 'undefined') {
+  new MutationObserver(() => {
+    for (const frame of document.querySelectorAll('#post-preview, #public-post-preview')) {
+      try { syncPreviewAccent(frame.contentDocument); } catch { /* frame not ready */ }
+    }
+  }).observe(document.documentElement, { attributes: true, attributeFilter: ['style'] });
+}

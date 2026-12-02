@@ -53,8 +53,8 @@ button {
   color: inherit;
 }
 ::selection {
-  background: #30786e;
-  color: #fff;
+  background: color-mix(in srgb, var(--accent) 45%, var(--panel));
+  color: var(--text);
 }
 :focus-visible {
   outline: 2px solid var(--accent);
@@ -3079,8 +3079,8 @@ html[data-theme="light"] .eyebrow > span {
   box-shadow: 0 0 9px #5ce0c470;
 }
 html[data-theme="light"] ::selection {
-  background: #b7e7dc;
-  color: #10201c;
+  background: color-mix(in srgb, var(--accent) 30%, var(--panel));
+  color: var(--text);
 }
 html[data-theme="light"] .site-footer {
   border-top-color: #e2e8f1;
@@ -4962,3 +4962,12 @@ html {
 }
 :is(html, html[data-theme]) :is(.tag-cloud a, .post-tags a):is(:hover, :focus-visible) > span { color: inherit; }
 :is(html, html[data-theme]) :is(.tag-cloud a, .post-tags a):focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+/* 分类标签与提示徽章统一使用强调色；警告、错误仍保留语义色。 */
+:is(html, html[data-theme]) :is(.taxonomy-chip, .chip.ok, .count, .admin-user) {
+  border-color: color-mix(in srgb, var(--accent) 55%, transparent);
+}
+:is(html, html[data-theme]) .taxonomy-chip {
+  background: var(--control-accent-bg);
+  color: var(--text);
+}

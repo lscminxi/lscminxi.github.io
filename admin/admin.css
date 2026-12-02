@@ -1329,3 +1329,12 @@ html[data-card-custom="on"] .admin-body :is(.row, .editor-guide, .code-area, #po
 :is(html, html[data-theme]) .admin-body .tab.active {
   border-color: var(--accent); color: var(--accent); background: var(--control-accent-bg);
 }
+
+/* admin.css 层级高于主样式：徽章、分类和标签与强调色一致。 */
+:is(html, html[data-theme]) .admin-body :is(.taxonomy-chip, .chip.ok, .count, .admin-user) {
+  border-color: color-mix(in srgb, var(--accent) 55%, transparent);
+}
+:is(html, html[data-theme]) .admin-body .taxonomy-chip {
+  background: var(--control-accent-bg);
+  color: var(--text);
+}
