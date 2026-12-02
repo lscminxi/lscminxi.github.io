@@ -41,3 +41,11 @@ test('wallpaper URL and primary controls follow the accent in both themes', asyn
   assert.match(css, /html\[data-theme="light"\] \.wallpaper-actions \.wallpaper-primary\s*\{[^}]*color:\s*var\(--accent\)/);
   assert.doesNotMatch(css, /html\[data-theme="light"\] \.wallpaper-custom-row(?: button)?\s*\{/);
 });
+
+test('back to top button follows the active accent in both themes', async () => {
+  const css = await readFile('themes/minxi/source/css/main.css', 'utf8');
+  assert.match(css, /\.back-top\s*\{[^}]*background:\s*var\(--control-accent-bg\);[^}]*border:\s*1px solid var\(--accent\);[^}]*color:\s*var\(--accent\)/);
+  assert.match(css, /\.back-top:hover\s*\{[^}]*var\(--control-accent-hover\)/);
+  assert.match(css, /\.back-top:focus-visible\s*\{[^}]*var\(--accent\)/);
+  assert.doesNotMatch(css, /html\[data-theme="light"\] \.back-top\s*\{/);
+});
