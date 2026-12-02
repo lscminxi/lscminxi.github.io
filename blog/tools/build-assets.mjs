@@ -27,6 +27,12 @@ await build({
   bundle: true, minify: true, format: 'iife', platform: 'browser',
   target: ['es2020'], legalComments: 'eof',
 });
+// 后台从公开配置和本机访客设置读取卡片外观及背景。
+await build({
+  entryPoints: ['client/admin-look.js'], outfile: 'source/admin/admin-look.js',
+  bundle: true, minify: true, format: 'iife', platform: 'browser',
+  target: ['es2020'], legalComments: 'eof',
+});
 // 访客端主题：同样在 <head> 中同步加载，先把 data-theme 写好再解析样式表。
 await build({
   entryPoints: ['client/theme.js'], outfile: 'themes/minxi/source/js/theme.js',

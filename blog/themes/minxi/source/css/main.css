@@ -4923,3 +4923,42 @@ html[data-card-custom="on"] :is(.post-tags a, .tag-cloud a, .code-window) {
 html[data-card-custom="on"] .code-window :is(.window-bar, .window-bottom) {
   background: color-mix(in srgb, var(--panel-raised) calc(var(--card-opacity) * 100%), transparent);
 }
+
+/* 交互控件的强调色统一走语义令牌，新增 .btn 自动继承；危险操作保留红色。 */
+html {
+  --control-accent-bg: color-mix(in srgb, var(--accent) 13%, var(--panel-raised));
+  --control-accent-hover: color-mix(in srgb, var(--accent) 23%, var(--panel-raised));
+}
+:is(html, html[data-theme]) .btn:not(.danger):not(:disabled):hover,
+:is(html, html[data-theme]) .btn:not(.danger):not(:disabled):focus-visible {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+:is(html, html[data-theme]) .btn:not(.danger):focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+:is(html, html[data-theme]) .btn.primary:not(.danger),
+:is(html, html[data-theme]) .preview-modes .btn[aria-pressed="true"]:not(.danger) {
+  border-color: var(--accent);
+  background: var(--control-accent-bg);
+  color: var(--accent);
+}
+:is(html, html[data-theme]) .btn.primary:not(.danger):not(:disabled):hover,
+:is(html, html[data-theme]) .preview-modes .btn[aria-pressed="true"]:not(.danger):not(:disabled):hover {
+  background: var(--control-accent-hover);
+}
+/* 透明壁纸之上，未选中按钮也保留可读的主题底色。 */
+:is(html, html[data-theme]) .editor-page .btn.ghost:not(.danger) { background: var(--panel-raised); }
+:is(html, html[data-theme]) .editor-page .preview-modes .btn[aria-pressed="true"]:not(.danger) { background: var(--control-accent-bg); }
+:is(html, html[data-theme]) .taxonomy-option.selected {
+  border-color: var(--accent);
+  background: var(--control-accent-bg);
+  color: var(--accent);
+}
+:is(html, html[data-theme]) :is(.tag-cloud a, .post-tags a):is(:hover, :focus-visible) {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+:is(html, html[data-theme]) :is(.tag-cloud a, .post-tags a):is(:hover, :focus-visible) > span { color: inherit; }
+:is(html, html[data-theme]) :is(.tag-cloud a, .post-tags a):focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
