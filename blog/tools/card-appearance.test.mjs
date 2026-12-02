@@ -32,3 +32,12 @@ test('selection and admin badges derive from the active accent', async () => {
   assert.match(admin, /\.admin-body \.taxonomy-chip\s*\{[^}]*var\(--control-accent-bg\)/);
   assert.match(admin, /\.chip\.err\s*\{[^}]*#f0a3a8/);
 });
+
+test('wallpaper URL and primary controls follow the accent in both themes', async () => {
+  const css = await readFile('themes/minxi/source/css/main.css', 'utf8');
+  assert.match(css, /\.wallpaper-custom-row\s*\{[^}]*border:\s*1px solid var\(--accent\)/);
+  assert.match(css, /\.wallpaper-custom-row button\s*\{[^}]*border:\s*1px solid var\(--accent\);[^}]*background:\s*var\(--control-accent-bg\);[^}]*color:\s*var\(--accent\)/);
+  assert.match(css, /\.wallpaper-actions \.wallpaper-primary\s*\{[^}]*border-color:\s*var\(--accent\);[^}]*background:\s*var\(--control-accent-bg\);[^}]*color:\s*var\(--accent\)/);
+  assert.match(css, /html\[data-theme="light"\] \.wallpaper-actions \.wallpaper-primary\s*\{[^}]*color:\s*var\(--accent\)/);
+  assert.doesNotMatch(css, /html\[data-theme="light"\] \.wallpaper-custom-row(?: button)?\s*\{/);
+});
