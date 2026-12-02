@@ -1499,13 +1499,20 @@ body.search-open {
   bottom: 25px;
   right: 23px;
   z-index: 10;
-  background: #172721;
-  border: 1px solid #375b4f;
+  background: var(--control-accent-bg);
+  border: 1px solid var(--accent);
   border-radius: 7px;
   color: var(--accent);
   width: 36px;
   height: 36px;
   font-size: 18px;
+}
+.back-top:hover {
+  background: var(--control-accent-hover);
+}
+.back-top:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
 }
 @media (min-width: 1400px) {
   .hero {
@@ -3032,10 +3039,6 @@ html[data-theme="light"] .wallpaper-actions button {
 html[data-theme="light"] .icon-button {
   background: #f4f7fb;
 }
-html[data-theme="light"] .back-top {
-  background: #eaf6f2;
-  border-color: #a9cfc2;
-}
 html[data-theme="light"] .avatar {
   border-color: #b6d8ce;
   background: #e9f6f2;
@@ -3320,9 +3323,6 @@ html[data-theme="light"] .toc {
 }
 html[data-theme="light"] .search-result:hover {
   background: #eef4f2;
-}
-html[data-theme="light"] .back-top {
-  border: 1px solid #a9cfc2;
 }
 html[data-theme="light"] .wallpaper-status.err {
   color: #b4342f;
