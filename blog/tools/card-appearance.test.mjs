@@ -64,5 +64,6 @@ test('wallpaper brightness is controlled only by the selected dim value', async 
   assert.match(css, /html\[data-wallpaper="on"\] body::after\s*\{\s*background:\s*rgba\(var\(--veil-rgb\), var\(--wallpaper-veil, 0\.62\)\)/);
   assert.doesNotMatch(css, /--veil-(?:max|vignette)/);
   assert.doesNotMatch(css, /html\[data-theme="light"\]\[data-wallpaper="on"\] body::after/);
-  assert.match(css, /@media \(prefers-reduced-transparency: reduce\), \(prefers-contrast: more\)\s*\{\s*:is\(html, html\[data-card-custom="on"\]\)[^{]*\{\s*background:\s*var\(--panel\);\s*backdrop-filter:\s*none/);
+  assert.doesNotMatch(css, /:is\(html, html\[data-card-custom="on"\]\) :is\(\.post-card/);
+  assert.match(css, /html\[data-card-custom="on"\] :is\(\.post-card, \.profile-card, \.tag-tile, \.toolbox-card\)\s*\{[^}]*var\(--card-opacity\)[^}]*var\(--card-blur\)/);
 });

@@ -4957,17 +4957,3 @@ html {
   background: var(--control-accent-bg);
   color: var(--text);
 }
-
-/* 辅助功能偏好使用不透明的内容卡片，而不覆盖用户的壁纸亮度。 */
-@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
-  :is(html, html[data-card-custom="on"]) :is(.post-card, .profile-card, .tag-tile, .toolbox-card, .code-window, .post-tags a, .tag-cloud a) {
-    background: var(--panel);
-    backdrop-filter: none;
-  }
-  :is(html, html[data-card-custom="on"]) .post-card:hover {
-    background: var(--panel-raised);
-  }
-  :is(html, html[data-card-custom="on"]) .code-window :is(.window-bar, .window-bottom) {
-    background: var(--panel-raised);
-  }
-}
