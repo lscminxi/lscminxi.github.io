@@ -67,3 +67,12 @@ test('wallpaper brightness is controlled only by the selected dim value', async 
   assert.doesNotMatch(css, /:is\(html, html\[data-card-custom="on"\]\) :is\(\.post-card/);
   assert.match(css, /html\[data-card-custom="on"\] :is\(\.post-card, \.profile-card, \.tag-tile, \.toolbox-card\)\s*\{[^}]*var\(--card-opacity\)[^}]*var\(--card-blur\)/);
 });
+
+test('admin editor controls and preview support custom transparency', async () => {
+  const admin = await readFile('source/admin/admin.css', 'utf8');
+  const preview = await readFile('client/preview.js', 'utf8');
+  assert.match(admin, /html\[data-card-custom="on"\] \.admin-body :is\(\.field input[^}]*\.field select, \.taxonomy-control, \.body-tools \.small-select\)\s*\{[^}]*var\(--card-opacity\)[^}]*var\(--card-blur\)/);
+  assert.match(admin, /html\[data-card-custom="on"\] \.admin-body :is\(\.body-tools, \.pin-field, \.visibility-field\) \.preview-modes \.btn\[aria-pressed="true"\]:not\(\.danger\)\s*\{[^}]*var\(--card-opacity\)/);
+  assert.match(admin, /html\[data-card-custom="on"\] \.admin-body :is\(\.row, \.editor-guide, \.code-area, #post-preview\)\s*\{[^}]*var\(--card-opacity\)/);
+  assert.match(preview, /html,body\{background:transparent\}/);
+});

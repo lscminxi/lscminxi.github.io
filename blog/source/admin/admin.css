@@ -1338,3 +1338,24 @@ html[data-card-custom="on"] .admin-body :is(.row, .editor-guide, .code-area, #po
   background: var(--control-accent-bg);
   color: var(--text);
 }
+
+/* 表单与编辑工具跟随卡片外观；原生下拉菜单选项仍保持不透明以便阅读。 */
+html[data-card-custom="on"] .admin-body :is(.field input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]):not([type="hidden"]), .field select, .taxonomy-control, .body-tools .small-select) {
+  background: color-mix(in srgb, var(--panel-raised) calc(var(--card-opacity) * 100%), transparent);
+  border-radius: var(--card-radius);
+  backdrop-filter: blur(var(--card-blur));
+}
+html[data-card-custom="on"] .admin-body select option {
+  background: var(--panel-raised);
+  color: var(--text);
+}
+html[data-card-custom="on"] .admin-body :is(.body-tools, .pin-field, .visibility-field) .btn:not(.danger) {
+  background: color-mix(in srgb, var(--panel-raised) calc(var(--card-opacity) * 100%), transparent);
+  border-radius: var(--card-radius);
+}
+html[data-card-custom="on"] .admin-body :is(.body-tools, .pin-field, .visibility-field) .preview-modes .btn[aria-pressed="true"]:not(.danger) {
+  background: color-mix(in srgb, var(--control-accent-bg) calc(var(--card-opacity) * 100%), transparent);
+}
+html[data-card-custom="on"] .admin-body .taxonomy-chip {
+  background: color-mix(in srgb, var(--control-accent-bg) calc(var(--card-opacity) * 100%), transparent);
+}
