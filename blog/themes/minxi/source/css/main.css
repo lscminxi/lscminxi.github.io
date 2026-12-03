@@ -2281,27 +2281,15 @@ html[data-wallpaper="on"][data-wallpaper-blur="on"] body::before {
   filter: blur(var(--wallpaper-blur, 0px));
   transform: scale(1.06);
 }
-/* 压暗层 + 暗角：保证正文在任意壁纸上都足够清晰。 */
+/* 壁纸只使用用户选择的压暗值，0% 就是不叠加遮罩。 */
 html[data-wallpaper="on"] body::after {
-  background-image:
-    radial-gradient(
-      125% 95% at 50% 18%,
-      rgba(var(--veil-rgb), 0) 30%,
-      rgba(var(--veil-rgb), var(--veil-vignette)) 100%
-    ),
-    linear-gradient(
-      rgba(var(--veil-rgb), var(--wallpaper-veil, 0.62)),
-      rgba(var(--veil-rgb), var(--wallpaper-veil, 0.62))
-    );
+  background: rgba(var(--veil-rgb), var(--wallpaper-veil, 0.62));
 }
 /* 顶栏原本是不透光的深色，有壁纸时更透明一点，让壁纸露出来。 */
 html[data-wallpaper="on"] .site-header {
   background: rgba(var(--veil-rgb), var(--header-veil));
 }
 @media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
-  html[data-wallpaper="on"] body::after {
-    background-image: linear-gradient(rgba(var(--veil-rgb), var(--veil-max)), rgba(var(--veil-rgb), var(--veil-max)));
-  }
   html[data-wallpaper="on"] .site-header {
     background: #0b0e14ed;
   }
@@ -2866,8 +2854,6 @@ html[data-wallpaper="on"] .site-header {
 /* 壁纸压暗层：两套主题各自的底色（深色压暗 / 浅色提亮）与暗角强度。 */
 html {
   --veil-rgb: 11, 14, 20;
-  --veil-max: 0.94;
-  --veil-vignette: 0.66;
   --header-veil: 0.78;
   /* 页面最上方提示箭头的底色：向下淡出，压在壁纸/内容上也好看 */
 }
@@ -2890,8 +2876,6 @@ html[data-theme="light"] {
   --plot-marker: #c78100;
   /* 壁纸提亮层底色：浅色下把压暗层换成提亮层（--veil-* 系列） */
   --veil-rgb: 245, 247, 250;
-  --veil-max: 0.9;
-  --veil-vignette: 0.52;
   --header-veil: 0.72;
 }
 /* ------------------------------------------------------------------
@@ -3381,10 +3365,6 @@ html[data-theme="light"] .article-content .plot-tooltip {
 @media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
   html[data-theme="light"][data-wallpaper="on"] .site-header {
     background: #f7f9fcf5;
-  }
-  /* 例外：用户明确要求减少透明/高对比时，恢复接近不透光的底，保证正文可读 */
-  html[data-theme="light"][data-wallpaper="on"] body::after {
-    background-image: linear-gradient(rgba(var(--veil-rgb), var(--veil-max)), rgba(var(--veil-rgb), var(--veil-max)));
   }
 }
 

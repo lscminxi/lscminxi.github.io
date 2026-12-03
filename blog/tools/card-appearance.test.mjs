@@ -58,3 +58,12 @@ test('tag tiles and theme toggle use the accent for hover and keyboard focus in 
   assert.match(css, /\.theme-toggle:hover,\s*\.theme-toggle:focus-visible\s*\{[^}]*color:\s*var\(--accent\);[^}]*border-color:\s*var\(--accent\)/);
   assert.doesNotMatch(css, /html\[data-theme="light"\] \.theme-toggle:hover\s*\{/);
 });
+
+test('wallpaper brightness is controlled only by the selected dim value', async () => {
+  const css = await readFile('themes/minxi/source/css/main.css', 'utf8');
+  assert.match(css, /html\[data-wallpaper="on"\] body::after\s*\{\s*background:\s*rgba\(var\(--veil-rgb\), var\(--wallpaper-veil, 0\.62\)\)/);
+  assert.doesNotMatch(css, /--veil-(?:max|vignette)/);
+  assert.doesNotMatch(css, /html\[data-theme="light"\]\[data-wallpaper="on"\] body::after/);
+  assert.doesNotMatch(css, /:is\(html, html\[data-card-custom="on"\]\) :is\(\.post-card/);
+  assert.match(css, /html\[data-card-custom="on"\] :is\(\.post-card, \.profile-card, \.tag-tile, \.toolbox-card\)\s*\{[^}]*var\(--card-opacity\)[^}]*var\(--card-blur\)/);
+});
