@@ -49,3 +49,12 @@ test('back to top button follows the active accent in both themes', async () => 
   assert.match(css, /\.back-top:focus-visible\s*\{[^}]*var\(--accent\)/);
   assert.doesNotMatch(css, /html\[data-theme="light"\] \.back-top\s*\{/);
 });
+
+test('tag tiles and theme toggle use the accent for hover and keyboard focus in both themes', async () => {
+  const css = await readFile('themes/minxi/source/css/main.css', 'utf8');
+  assert.match(css, /\.tag-tile:hover,\s*\.tag-tile:focus-visible\s*\{[^}]*border-color:\s*var\(--accent\)/);
+  assert.match(css, /\.tag-tile:focus-visible\s*\{[^}]*outline:\s*2px solid var\(--accent\)/);
+  assert.doesNotMatch(css, /html\[data-theme="light"\] \.tag-tile:hover\s*\{/);
+  assert.match(css, /\.theme-toggle:hover,\s*\.theme-toggle:focus-visible\s*\{[^}]*color:\s*var\(--accent\);[^}]*border-color:\s*var\(--accent\)/);
+  assert.doesNotMatch(css, /html\[data-theme="light"\] \.theme-toggle:hover\s*\{/);
+});
