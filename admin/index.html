@@ -17,6 +17,7 @@
   <script src="/js/theme.js?v=theme-1"></script>
   <script src="./admin-look.js?v=admin-look-1"></script>
   <script src="./preview.js?v=transparent-frame-1" defer></script>
+  <script src="/js/solution-format.js?v=1" defer></script>
   <script src="./appearance.js?v=appearance-cards-1" defer></script>
   <script src="./admin.js?v=fold-warning-1" defer></script>
 </head>
@@ -315,6 +316,8 @@
             <option value="dfs">作者指定：DFS 树（返祖边）</option>
           </select>
           <select id="insert-image" class="small-select"><option value="">插入图片…</option></select>
+          <button class="btn ghost small" type="button" data-format-solution="f-body" data-format-status="admin-format-status" data-format-undo="admin-format-undo" title="按题解格式化工具的默认规则格式化正文（不格式化代码）">一键格式化题解</button>
+          <button class="btn ghost small" id="admin-format-undo" type="button" hidden>撤销格式化</button><span id="admin-format-status" class="muted small" role="status" aria-live="polite"></span>
           <button class="btn ghost small" id="insert-more" type="button">插入 &lt;!-- more --&gt;</button>
         </div>
       </div>
