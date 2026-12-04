@@ -23,8 +23,7 @@ $$
 
 最开始将答案记为 $\sum^{k}_{i=1} i^2$，这个式子等于 $\dfrac{k(k+1)(2k+1)}{6}$。
 
-::::info[证明]
-
+:::info[证明]
 设 $S=\sum^n_{i=1} i^2$。
 
 则有：
@@ -52,11 +51,11 @@ $$
 S &= \frac{n(n+1)(2n+1)}{6}
 \end{aligned}
 $$
-::::
+:::
 
 将 $k$ 分解质因数，这些质数的倍数一定不会和 $k$ 互质，直接减去它们的贡献，贡献是好求的，假设这个质数为 $p$，那么 $p$ 的倍数即为 $p,2p,3p\dots$，它们的贡献和为：
 
-$$ 
+$$
 \begin{aligned}
 \sum^{n}_{i=1} (i\times p)^2 &= \sum^{n}_{i=1} i^2 p^2 \\
 &= p^2 \times \frac{n(n+1)(2n+1)}{6}
@@ -72,7 +71,7 @@ $$
 以此类推，最终答案即为：
 
 $$
-\sum_{S\subseteq P} (-1)^{|S|}  x^2 \sum^{\lfloor \frac{k}{x} \rfloor}_{i=1} i^2
+\sum_{S\subseteq P} (-1)^{|S|} x^2 \sum^{\lfloor \frac{k}{x} \rfloor}_{i=1} i^2
 $$
 
 其中 $x$ 是集合 $S$ 中所有数的积，$|S|$ 表示集合 $S$ 中的元素个数，集合 $P$ 为 $k$ 的质因数集。
@@ -80,7 +79,6 @@ $$
 单次询问时间复杂度为 $\mathcal{O}(\sqrt{k}+ 2^m)$，其中 $m$ 是 $k$ 中不同质因数的数量，实际计算以后发现 $m \le 9$，可以通过本题。
 
 :::success[Code]
-
 ```cpp line-numbers
 #include <bits/stdc++.h>
 using namespace std;
@@ -151,3 +149,4 @@ int main(){
 
 ```
 :::
+
