@@ -38,7 +38,14 @@
     "hexo-server": "^3.0.0",
     "katex": "^0.16.47",
     "marked": "^15.0.12",
-    "marked-katex-extension": "^5.1.13"
+    "marked-katex-extension": "^5.1.13",
+    "pangu": "^7.2.1",
+    "remark": "^15.0.1",
+    "remark-directive": "^4.0.0",
+    "remark-gfm": "^4.0.1",
+    "remark-math": "^6.0.0",
+    "remark-stringify": "^11.0.0",
+    "unist-util-visit": "^5.2.0"
   },
   "hexo": {
     "version": "8.1.2"

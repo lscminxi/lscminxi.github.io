@@ -57,4 +57,11 @@ await build({
   bundle: true, minify: true, format: 'iife', platform: 'browser',
   target: ['es2020'], legalComments: 'eof',
 });
+// 一键题解格式化器：与独立工具相同的默认规则，本地执行。
+await build({
+  entryPoints: ['client/solution-format.js'], outfile: 'source/js/solution-format.js',
+  alias: { pangu: 'pangu/browser' },
+  bundle: true, minify: true, format: 'iife', platform: 'browser',
+  target: ['es2020'], legalComments: 'eof',
+});
 console.log('✓ Local KaTeX fonts/CSS, safe Markdown preview, appearance, wallpaper, theme, plot and public editor bundles prepared.');
