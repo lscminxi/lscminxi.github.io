@@ -531,7 +531,7 @@ test("admin assets are versioned so a new panel cannot be hidden behind the brow
 
 /* ================= 管理后台（只有 admin 能上传 / 下架） ================= */
 
-async function setupAdmin({ fileText = JSON.stringify(fileData), login = true } = {}) {
+async function setupAdmin({ fileText = JSON.stringify(fileData), login = true, extraImages = [] } = {}) {
   const dom = new JSDOM(adminHtml, { url: "https://preview.example/admin/", runScripts: "outside-only" });
   const w = dom.window;
   w.scrollTo = () => {};
@@ -545,6 +545,7 @@ async function setupAdmin({ fileText = JSON.stringify(fileData), login = true } 
   const files = new Map([
     [appearancePath, { sha: "appearance-sha", text: fileText }],
     [imagePath, { sha: "image-sha", text: "binary" }],
+    ...extraImages.map((path) => [path, { sha: "image-sha", text: "binary" }]),
   ]);
   const state = { writes: [], blobs: [], commits: [] };
   const reply = (status, data) => ({
@@ -975,4 +976,45 @@ test("visitor card controls apply immediately, persist on reload, and reset", as
       assert.equal(cssVar(second.w, '--card-radius'), '9px');
     } finally { await closeVisitor(second.dom); }
   } finally { await closeVisitor(first.dom); }
+});
+
+
+test("admin can select multiple library images and save them as visitor wallpapers", async () => {
+  const { dom, $, state, w } = await setupAdmin({ fileText: JSON.stringify({ ...fileData, wallpaper: "https://cdn.example.com/default.png" }), extraImages: ["blog/source/images/a.jpg", "blog/source/images/b.png"] });
+  try {
+    const details = $("#wallpaper-batch"); details.open = true;
+    details.dispatchEvent(new w.Event("toggle"));
+    const choices = [...$("#wallpaper-batch-grid").querySelectorAll('input[type="checkbox"]')];
+    assert.equal(choices.length, 3);
+    assert(choices.find((c) => c.value === "/images/old.png").disabled, "已加入的图片不可重复选择");
+    $("#wallpaper-batch-all").click();
+    assert.equal($("#wallpaper-batch-count").textContent, "已选 2 张");
+    $("#wallpaper-batch-clear").click();
+    assert.equal($("#wallpaper-batch-count").textContent, "已选 0 张");
+    $("#wallpaper-batch-all").click();
+    $("#wallpaper-batch-add").click();
+    assert.equal($("#wallpaper-count").textContent, "4");
+    assert.equal(state.writes.length, 0);
+    assert($("#wallpaper-note").textContent.includes("保存并提交"));
+    assert([...$("#wallpaper-batch-grid").querySelectorAll('input')].every((input) => input.disabled));
+    $("#appearance-save").click();
+    await wait(() => state.writes.length === 1);
+    const saved = JSON.parse(state.writes[0].decoded);
+    assert.deepEqual(saved.wallpapers.slice(-2).map((item) => item.url), ["/images/a.jpg", "/images/b.png"]);
+  } finally { await teardown(dom); }
+});
+
+
+test("batch selection retains overflow when wallpaper limit is reached", async () => {
+  const wallpapers = Array.from({ length: appearance.MAX_WALLPAPERS - 1 }, (_, i) => ({ url: `https://cdn.example.com/${i}.png` }));
+  const { dom, $, w } = await setupAdmin({ fileText: JSON.stringify({ ...fileData, wallpaper: "", wallpapers }), extraImages: ["blog/source/images/a.jpg", "blog/source/images/b.png"] });
+  try {
+    $("#wallpaper-batch").open = true;
+    $("#wallpaper-batch").dispatchEvent(new w.Event("toggle"));
+    $("#wallpaper-batch-all").click();
+    $("#wallpaper-batch-add").click();
+    assert.equal($("#wallpaper-count").textContent, String(appearance.MAX_WALLPAPERS));
+    assert.match($("#wallpaper-note").textContent, /达到上限，2 张未加入/);
+    assert.equal($("#wallpaper-batch-count").textContent, "已选 2 张");
+  } finally { await teardown(dom); }
 });

@@ -1359,3 +1359,16 @@ html[data-card-custom="on"] .admin-body :is(.body-tools, .pin-field, .visibility
 html[data-card-custom="on"] .admin-body .taxonomy-chip {
   background: color-mix(in srgb, var(--control-accent-bg) calc(var(--card-opacity) * 100%), transparent);
 }
+
+/* 从图库批量选择壁纸 */
+.wallpaper-batch { border-top: 1px solid var(--line); padding-top: 14px; margin-top: 14px; }
+.wallpaper-batch summary { color: var(--accent); cursor: pointer; font-size: 13px; }
+.wallpaper-batch-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin: 10px 0; }
+.wallpaper-batch-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(135px, 1fr)); gap: 10px; max-height: 420px; overflow: auto; }
+.wallpaper-batch-item { display: grid; grid-template-columns: auto 1fr; gap: 6px; align-items: center; padding: 7px; border: 1px solid var(--line); border-radius: var(--card-radius, 9px); background: color-mix(in srgb, var(--panel-raised) calc(var(--card-opacity, 1) * 100%), transparent); cursor: pointer; }
+.wallpaper-batch-item:has(input:checked) { border-color: var(--accent); }
+.wallpaper-batch-item:has(input:focus-visible) { outline: 2px solid var(--accent); outline-offset: 2px; }
+.wallpaper-batch-item:has(input:disabled) { opacity: .6; cursor: default; }
+.wallpaper-batch-item input { accent-color: var(--accent); }
+.wallpaper-batch-item img { grid-column: 1 / -1; width: 100%; aspect-ratio: 16 / 9; object-fit: cover; border-radius: 5px; }
+.wallpaper-batch-item span { grid-column: 1 / -1; color: var(--text); font-size: 11px; overflow-wrap: anywhere; }

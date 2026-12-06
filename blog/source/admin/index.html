@@ -9,7 +9,7 @@
   <meta name="theme-color" content="#0b0e14">
   <link rel="icon" id="admin-favicon" href="https://cdn.luogu.com.cn/upload/usericon/1549479.png">
   <link rel="stylesheet" href="/css/main.css?v=accent-details-1">
-  <link rel="stylesheet" href="./admin.css?v=transparent-fields-1">
+  <link rel="stylesheet" href="./admin.css?v=wallpaper-batch-1">
   <link rel="stylesheet" href="/vendor/katex/katex.min.css">
   <!-- 和前台同一个主题脚本：先定下 data-theme（访客自己的选择），再接线顶栏的主题切换。
        注意：admin 目录在 _config.yml 里被 skip_render 跳过，这里的 HTML 是原样复制的，
@@ -19,7 +19,7 @@
   <script src="./preview.js?v=transparent-frame-1" defer></script>
   <script src="/js/solution-format.js?v=1" defer></script>
   <script src="./appearance.js?v=appearance-cards-1" defer></script>
-  <script src="./admin.js?v=fold-warning-1" defer></script>
+  <script src="./admin.js?v=wallpaper-batch-1" defer></script>
 </head>
 <body class="admin-body">
   <header class="admin-topbar">
@@ -188,6 +188,17 @@
             顺序即为访客看到的顺序，单张不超过 1 MB，最多 <span id="wallpaper-max">48</span> 张。
           </p>
           <div class="list" id="wallpaper-list"><p class="muted">还没有可选背景。</p></div>
+          <details class="wallpaper-batch" id="wallpaper-batch">
+            <summary>从图片库批量选择壁纸</summary>
+            <p class="muted small">勾选已上传的图片，加入列表后还需点击「保存并提交」。已在列表中的图片不可重复添加。</p>
+            <div class="wallpaper-batch-actions">
+              <button class="btn ghost small" id="wallpaper-batch-all" type="button">全选可添加图片</button>
+              <button class="btn ghost small" id="wallpaper-batch-clear" type="button">清空选择</button>
+              <button class="btn primary small" id="wallpaper-batch-add" type="button">加入选中的图片</button>
+              <span class="muted small" id="wallpaper-batch-count" aria-live="polite">已选 0 张</span>
+            </div>
+            <div class="wallpaper-batch-grid" id="wallpaper-batch-grid" role="group" aria-label="选择要加入的图片"></div>
+          </details>
           <div class="wallpaper-add form-grid">
             <label class="field"><span>从已上传的图片选</span>
               <select id="wallpaper-image" class="small-select" aria-label="从已上传的图片选择"><option value="">（先在「图片」里上传）</option></select>
