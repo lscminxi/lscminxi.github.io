@@ -16,11 +16,30 @@
   <link rel="canonical" href="<%= config.url.replace(/\/$/, '') + url_for(page.path || '') %>">
   <%# 访客端主题与背景选择：两个同步脚本，在样式表之前先定下 data-theme / 上次选的背景，
       因此不会先闪一下深色或默认壁纸（见 client/theme.js、client/wallpaper.js）。 -%>
+  <script>
+  // 先绘制和接线页面，再请求壁纸；最多等待 1.5 秒，避免后台标签页一直不显示。
+  (function () {
+    var root = document.documentElement;
+    root.setAttribute('data-wallpaper-pending', '');
+    function ready() {
+      var done = false;
+      function reveal() { if (!done) { done = true; root.removeAttribute('data-wallpaper-pending'); } }
+      setTimeout(reveal, 1500);
+      var frame = window.requestAnimationFrame || function (fn) { setTimeout(fn, 0); };
+      frame(function () { frame(function () {
+        if (window.requestIdleCallback) window.requestIdleCallback(reveal, { timeout: 500 });
+        else setTimeout(reveal, 0);
+      }); });
+    }
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', ready, { once: true });
+    else ready();
+  }());
+  </script>
   <script src="<%- url_for('/js/theme.js') %>?v=theme-1"></script>
   <script src="<%- url_for('/js/wallpaper.js') %>?v=wallpaper-cards-1"></script>
   <link rel="icon"<% if (appearance.faviconType) { %> type="<%= appearance.faviconType %>"<% } %> href="<%= url_for(appearance.favicon) %>">
   <% if (appearance.faviconType === 'image/png') { %><link rel="apple-touch-icon" href="<%= url_for(appearance.favicon) %>">
-  <% } %><link rel="stylesheet" href="<%- url_for('/css/main.css') %>?v=<%= is_home() ? 'wallpaper-veil-fix-2' : 'wallpaper-veil-fix-2' %>">
+  <% } %><link rel="stylesheet" href="<%- url_for('/css/main.css') %>?v=<%= is_home() ? 'wallpaper-defer-1' : 'wallpaper-defer-1' %>">
   <link rel="stylesheet" href="<%- url_for('/vendor/katex/katex.min.css') %>">
   <% if (appearance.hasWallpaper) { %><style>
     :root {

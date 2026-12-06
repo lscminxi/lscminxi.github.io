@@ -12,11 +12,30 @@
   <meta property="og:type" content="article">
   <meta property="og:url" content="https://lscminxi.github.io/2026/11/25/smoj/">
   <link rel="canonical" href="https://lscminxi.github.io/2026/11/25/smoj/">
-    <script src="/js/theme.js?v=theme-1"></script>
+    <script>
+  // 先绘制和接线页面，再请求壁纸；最多等待 1.5 秒，避免后台标签页一直不显示。
+  (function () {
+    var root = document.documentElement;
+    root.setAttribute('data-wallpaper-pending', '');
+    function ready() {
+      var done = false;
+      function reveal() { if (!done) { done = true; root.removeAttribute('data-wallpaper-pending'); } }
+      setTimeout(reveal, 1500);
+      var frame = window.requestAnimationFrame || function (fn) { setTimeout(fn, 0); };
+      frame(function () { frame(function () {
+        if (window.requestIdleCallback) window.requestIdleCallback(reveal, { timeout: 500 });
+        else setTimeout(reveal, 0);
+      }); });
+    }
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', ready, { once: true });
+    else ready();
+  }());
+  </script>
+  <script src="/js/theme.js?v=theme-1"></script>
   <script src="/js/wallpaper.js?v=wallpaper-cards-1"></script>
   <link rel="icon" type="image/png" href="https://cdn.luogu.com.cn/upload/usericon/1549479.png">
   <link rel="apple-touch-icon" href="https://cdn.luogu.com.cn/upload/usericon/1549479.png">
-  <link rel="stylesheet" href="/css/main.css?v=wallpaper-veil-fix-2">
+  <link rel="stylesheet" href="/css/main.css?v=wallpaper-defer-1">
   <link rel="stylesheet" href="/vendor/katex/katex.min.css">
   <style>
     :root {
