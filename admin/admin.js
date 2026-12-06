@@ -1308,6 +1308,7 @@
     renderImageSelect();
     renderAppearancePicker();
     renderWallpaperPicker();
+    renderWallpaperBatch();
     renderWallpaperLibrary();
     renderAppearancePreview();
   }
@@ -3236,6 +3237,71 @@
       ? current
       : "";
   }
+
+  // 多选列表只展示后台图片库的文件；选择是临时草稿，不会立即提交。
+  const batchGrid = $("#wallpaper-batch-grid");
+  const batchCount = $("#wallpaper-batch-count");
+  const selectedBatch = () => [...batchGrid.querySelectorAll('input[type="checkbox"]:checked:not(:disabled)')];
+  function updateBatchCount() {
+    if (batchCount) batchCount.textContent = `已选 ${selectedBatch().length} 张`;
+  }
+  function renderWallpaperBatch() {
+    if (!batchGrid) return;
+    const selected = new Set(selectedBatch().map((input) => input.value));
+    batchGrid.replaceChildren();
+    const images = [...imageIndex.entries()].sort((a, b) => a[1].name.localeCompare(b[1].name));
+    if (!images.length) {
+      const empty = document.createElement("p");
+      empty.className = "muted small";
+      empty.textContent = "图片库为空，请先在「图片」里上传。";
+      batchGrid.append(empty);
+    }
+    for (const [path, image] of images) {
+      const url = `/${path.replace(/^blog\/source\//, "")}`;
+      const exists = wallpaperDraft.some((item) => item.url === url);
+      const label = document.createElement("label");
+      label.className = "wallpaper-batch-item";
+      const checkbox = document.createElement("input");
+      checkbox.type = "checkbox";
+      checkbox.value = url;
+      checkbox.disabled = exists;
+      checkbox.checked = !exists && selected.has(url);
+      checkbox.setAttribute("aria-label", `${image.name}${exists ? "（已加入）" : ""}`);
+      const thumbnail = document.createElement("img");
+      thumbnail.loading = "lazy";
+      thumbnail.decoding = "async";
+      thumbnail.alt = "";
+      thumbnail.src = wallpaperImageUrl(path);
+      const name = document.createElement("span");
+      name.textContent = `${image.name}${exists ? "（已加入）" : ""}`;
+      label.append(checkbox, thumbnail, name);
+      batchGrid.append(label);
+    }
+    updateBatchCount();
+  }
+  $("#wallpaper-batch")?.addEventListener("toggle", (event) => {
+    if (event.currentTarget.open) renderWallpaperBatch();
+  });
+  batchGrid?.addEventListener("change", updateBatchCount);
+  $("#wallpaper-batch-all")?.addEventListener("click", () => {
+    batchGrid.querySelectorAll('input[type="checkbox"]:not(:disabled)').forEach((input) => { input.checked = true; });
+    updateBatchCount();
+  });
+  $("#wallpaper-batch-clear")?.addEventListener("click", () => {
+    selectedBatch().forEach((input) => { input.checked = false; });
+    updateBatchCount();
+  });
+  $("#wallpaper-batch-add")?.addEventListener("click", () => {
+    const selected = selectedBatch().map((input) => input.value);
+    if (!selected.length) { noteWallpaper("请先勾选要加入的图片。", "err"); return; }
+    const available = Math.max(0, appearanceApi().MAX_WALLPAPERS - wallpaperDraft.length);
+    let added = 0;
+    for (const url of selected.slice(0, available)) {
+      if (addWallpaper(url, fileName(url).replace(/\.[a-z0-9]+$/i, ""))) added++;
+    }
+    renderWallpaperBatch();
+    noteWallpaper(`已加入 ${added} 张${selected.length > available ? `；达到上限，${selected.length - available} 张未加入` : ""}。点「保存并提交」后访客即可选择。`, added ? "" : "err");
+  });
 
   /** 把一张（已清洗的）背景加入草稿列表；重复地址会被拒绝。 */
   function addWallpaper(url, label = "") {
