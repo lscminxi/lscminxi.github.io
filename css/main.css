@@ -2276,6 +2276,10 @@ html[data-wallpaper="on"] body::before {
   background-size: cover;
   background-repeat: no-repeat;
 }
+/* 首屏交互就绪前不请求大壁纸；脚本不可用时不设置此标记，壁纸仍可正常显示。 */
+html[data-wallpaper="on"][data-wallpaper-pending] body::before {
+  background-image: none;
+}
 /* 模糊时轻微放大，遮住模糊后露出的边缘。 */
 html[data-wallpaper="on"][data-wallpaper-blur="on"] body::before {
   filter: blur(var(--wallpaper-blur, 0px));
