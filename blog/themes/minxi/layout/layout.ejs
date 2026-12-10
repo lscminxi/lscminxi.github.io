@@ -39,7 +39,7 @@
   <script src="<%- url_for('/js/wallpaper.js') %>?v=wallpaper-pink-1"></script>
   <link rel="icon"<% if (appearance.faviconType) { %> type="<%= appearance.faviconType %>"<% } %> href="<%= url_for(appearance.favicon) %>">
   <% if (appearance.faviconType === 'image/png') { %><link rel="apple-touch-icon" href="<%= url_for(appearance.favicon) %>">
-  <% } %><link rel="stylesheet" href="<%- url_for('/css/main.css') %>?v=<%= is_home() ? 'parameter-range-1' : 'parameter-range-1' %>">
+  <% } %><link rel="stylesheet" href="<%- url_for('/css/main.css') %>?v=<%= is_home() ? 'article-card-1' : 'article-card-1' %>">
   <link rel="stylesheet" href="<%- url_for('/vendor/katex/katex.min.css') %>">
   <% if (appearance.hasWallpaper) { %><style>
     :root {
