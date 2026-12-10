@@ -22,6 +22,8 @@ test('preference adapter enables original effects by default and pauses and clea
   assert.equal(calls[0][1].hostCompositing, 'screen');
   assert.equal(calls[0][1].trailAlways, false);
   assert.equal(calls[0][1].touchAction, 'auto');
+  assert.equal(calls[0][1].inputSamplingRate, 90);
+  assert.equal(calls[0][1].maxDpr, 1);
   toggle.checked = false; toggle.dispatchEvent(new w.Event('change'));
   assert.equal(w.localStorage.getItem('minxi.pointer-effects'), 'off');
   assert.equal(calls[1][1], true); assert.equal(calls[1][2].clear, true);
@@ -61,7 +63,7 @@ test('vendored ba-click-fx initializes and handles real input with Canvas 2D fal
     measureText: () => ({ width: 0 }),
   }, { get: (obj, prop) => obj[prop] ?? noop, set: (obj, prop, value) => { obj[prop] = value; return true; } });
   w.HTMLCanvasElement.prototype.getContext = function(type) { return type === '2d' ? ctx : null; };
-  const bundled = await build({ entryPoints: ['themes/minxi/source/js/pointer-effects-init.js'], bundle: true, format: 'iife', write: false });
+  const bundled = await build({ entryPoints: ['client/pointer-effects-entry.js'], bundle: true, format: 'iife', write: false });
   w.eval(bundled.outputFiles[0].text);
   assert(w.document.querySelector('canvas'), 'the upstream library creates the overlay');
   function fire(type, x, y) {
@@ -83,4 +85,52 @@ test('vendored ba-click-fx initializes and handles real input with Canvas 2D fal
   await new Promise(resolve => setTimeout(resolve, 80));
   dom.window.close();
   assert.equal(draws, afterDisable, 'disabled effects do not draw after input');
+});
+
+
+test('background tab pauses rendering and preserves user preference on return', async () => {
+  const { dom, w, toggle } = await setup();
+  let hidden = false; Object.defineProperty(w.document, 'hidden', { get: () => hidden });
+  const calls = []; class MockFX { setPaused(...args) { calls.push(args); } }
+  w.MinxiPointerEffects(MockFX);
+  hidden = true; w.document.dispatchEvent(new w.Event('visibilitychange'));
+  assert.equal(calls.at(-1)[0], true); assert.equal(calls.at(-1)[1].clear, true);
+  hidden = false; w.document.dispatchEvent(new w.Event('visibilitychange')); assert.equal(calls.at(-1)[0], false);
+  toggle.checked = false; toggle.dispatchEvent(new w.Event('change'));
+  hidden = true; w.document.dispatchEvent(new w.Event('visibilitychange'));
+  hidden = false; w.document.dispatchEvent(new w.Event('visibilitychange'));
+  assert.equal(calls.at(-1)[0], true); assert.equal(toggle.checked, false);
+  dom.window.close();
+});
+
+test('admin preview iframe forwards input in parent viewport coordinates and reattaches after load', async () => {
+  const { dom, w, toggle } = await setup();
+  const iframe = w.document.createElement('iframe'); iframe.id = 'post-preview'; w.document.body.append(iframe);
+  iframe.getBoundingClientRect = () => ({ left: 100, top: 200 });
+  const calls = []; class MockFX {
+    pointerDown(p) { calls.push(['down', p.x, p.y, p.pointerId]); }
+    pointerMove(p) { calls.push(['move', p.x, p.y, p.pointerId]); }
+    pointerUp(id) { calls.push(['up', id]); }
+    pointerCancel(id) { calls.push(['cancel', id]); }
+    setPaused() {}
+  }
+  w.MinxiPointerEffects(MockFX);
+  const fire = (type, x, y) => {
+    const e = new w.MouseEvent(type, { bubbles: true, clientX: x, clientY: y });
+    Object.defineProperties(e, { isPrimary: { value: true }, pointerId: { value: 7 }, pointerType: { value: 'mouse' } });
+    iframe.contentDocument.dispatchEvent(e);
+  };
+  fire('pointerdown', 10, 20); fire('pointermove', 30, 40); fire('pointerup', 30, 40);
+  assert.deepEqual(calls, [['down', 110, 220, 7], ['move', 130, 240, 7], ['up', 7]]);
+  iframe.dispatchEvent(new w.Event('load')); fire('pointerdown', 1, 2); assert.equal(calls.length, 4, 'load does not duplicate listeners');
+  toggle.checked = false; toggle.dispatchEvent(new w.Event('change')); fire('pointerdown', 1, 2); assert.equal(calls.length, 4);
+  dom.window.close();
+});
+
+test('admin loads the same bundle and exposes the shared setting', async () => {
+  const html = await readFile('source/admin/index.html', 'utf8');
+  const dom = new JSDOM(html);
+  assert(dom.window.document.querySelector('#pointer-effects-enabled'));
+  assert(dom.window.document.querySelector('script[src^="/js/pointer-effects-bundle.js"]'));
+  dom.window.close();
 });

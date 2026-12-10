@@ -9,7 +9,7 @@
   <meta name="theme-color" content="#0b0e14">
   <link rel="icon" id="admin-favicon" href="https://cdn.luogu.com.cn/upload/usericon/1549479.png">
   <link rel="stylesheet" href="/css/main.css?v=inline-editor-1">
-  <link rel="stylesheet" href="./admin.css?v=inline-editor-1">
+  <link rel="stylesheet" href="./admin.css?v=pointer-fx-1">
   <link rel="stylesheet" href="/vendor/katex/katex.min.css">
   <!-- 和前台同一个主题脚本：先定下 data-theme（访客自己的选择），再接线顶栏的主题切换。
        注意：admin 目录在 _config.yml 里被 skip_render 跳过，这里的 HTML 是原样复制的，
@@ -35,6 +35,7 @@
   </script>
   <script src="/js/theme.js?v=theme-1"></script>
   <script src="./admin-look.js?v=admin-look-1"></script>
+  <script src="/js/pointer-effects-bundle.js?v=performance-1" defer></script>
   <script src="./preview.js?v=parameter-range-1" defer></script>
   <script src="/js/solution-format.js?v=1" defer></script>
   <script src="./appearance.js?v=appearance-cards-1" defer></script>
@@ -54,6 +55,7 @@
         <button type="button" data-theme-option="light" aria-pressed="false">浅色</button>
         <button type="button" data-theme-option="dark" aria-pressed="false">深色</button>
       </div>
+      <label class="admin-pointer-toggle" title="与前台背景设置共用此浏览器的开关"><input id="pointer-effects-enabled" type="checkbox" checked> 点击特效</label>
       <a class="btn ghost small" href="/">返回站点</a>
       <button class="btn ghost small" id="logout-button" type="button" hidden>退出登录</button>
     </div>

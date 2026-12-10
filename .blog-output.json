@@ -207,6 +207,7 @@
   "js/latex-catalog.js",
   "js/main.js",
   "js/plot.js",
+  "js/pointer-effects-bundle.js",
   "js/pointer-effects-init.js",
   "js/pointer-effects.js",
   "js/solution-format.js",

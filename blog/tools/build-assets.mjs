@@ -46,6 +46,12 @@ await build({
   bundle: true, minify: true, format: 'iife', platform: 'browser',
   target: ['es2020'], legalComments: 'eof',
 });
+// Self-hosted ba-click-fx plus the site adapter: a single minified request.
+await build({
+  entryPoints: ['client/pointer-effects-entry.js'], outfile: 'themes/minxi/source/js/pointer-effects-bundle.js',
+  bundle: true, minify: true, format: 'iife', platform: 'browser',
+  target: ['es2020'], legalComments: 'eof',
+});
 // 函数图像交互：拖动平移、缩放、坐标/交点读数（client/plot.js）。
 await build({
   entryPoints: ['client/plot.js'], outfile: 'themes/minxi/source/js/plot.js',
