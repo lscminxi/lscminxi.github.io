@@ -1667,7 +1667,7 @@
     const doc = previewFrame.contentDocument;
     const scroll = doc?.scrollingElement;
     if (!doc || !scroll) return;
-    if ($("#writing-workspace")?.dataset.mode === "edit") return;
+    if (["edit", "preview"].includes($("#writing-workspace")?.dataset.mode)) return;
     const maxPv = scroll.scrollHeight - scroll.clientHeight;
     if (!(maxPv > 0)) return;
     // 编辑区的可滚行程以物理行程为准：底部留白正是让最后一行能继续滚到
@@ -1887,6 +1887,7 @@
   });
   function renderPostPreview() {
     clearTimeout(previewTimer);
+    if (inlineEditor?.isActive()) return;
     try {
       if (!window.MinxiPreview) throw new Error("预览组件未加载，请刷新页面。");
       const input = {
@@ -1962,8 +1963,11 @@
       }, 200);
     });
   });
+  const inlineEditor = window.MinxiInlineEditor?.({ workspace: $("#writing-workspace"), field: el.f.body, frame: previewFrame, addButton: $("#admin-inline-add"), onFinish: () => renderPostPreview() });
   const setEditorMode = (mode) => {
+    inlineEditor?.finish();
     $("#writing-workspace").dataset.mode = mode;
+    inlineEditor?.updateMode();
     // 纯净（专注）模式：只留正文编辑区，其余后台面板靠 body.zen-editing 的样式隐藏。
     // 编辑区还是同一个 textarea，所以切换模式不会丢未保存内容，也不会触发重渲染。
     document.body.classList.toggle("zen-editing", mode === "zen");
@@ -2211,6 +2215,11 @@
     ["\\#", ["井号", "编号"], { glyph: "#" }], ["\\_", ["下划线符号"], { glyph: "_" }],
     ["\\{", ["左花括号", "集合"], { glyph: "{" }], ["\\}", ["右花括号", "集合"], { glyph: "}" }],
   ]);
+
+  // 扩展 KaTeX 命令集：保留手工维护的中文别名和插入行为。
+  for (const item of window.MinxiLatexCatalog || []) {
+    addLatexSymbol('misc', item.command, [item.command.replace(/^\\/, '')], { preview: item.preview });
+  }
 
   const latexPicker = $("#latex-picker");
   const latexSearchInput = $("#latex-symbol-search");
@@ -2993,7 +3002,7 @@
     el.a.cardBlur.value = String(value.cardBlur);
     el.a.cardRadius.value = String(value.cardRadius);
     el.a.accentEnabled.checked = Boolean(value.accentColor);
-    el.a.accentColor.value = value.accentColor || "#5ce0c4";
+    el.a.accentColor.value = value.accentColor || "#f2a9d0";
     wallpaperDraft = value.wallpapers.map((item) => ({ ...item }));
     appearancePreviewFailures.avatar = false;
     appearancePreviewFailures.favicon = false;
@@ -3411,7 +3420,7 @@
     sample.style.background = `rgba(18, 24, 32, ${(100 - draft.cardTransparency) / 100})`;
     sample.style.backdropFilter = `blur(${draft.cardBlur}px)`;
     sample.style.borderRadius = `${draft.cardRadius}px`;
-    sample.style.setProperty("--accent", draft.accentColor || "#5ce0c4");
+    sample.style.setProperty("--accent", draft.accentColor || "#f2a9d0");
 
     const safe = (value) => (api.isSafeImageUrl(value) ? value : "");
     // 预览的壁纸优先级：列表里点选的那张 > 「页面壁纸」字段。

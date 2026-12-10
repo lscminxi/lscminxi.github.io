@@ -7,7 +7,7 @@
   --text: #e6eaf0;
   --muted: #919ba9;
   --dim: #8190a3;
-  --accent: #5ce0c4;
+  --accent: #f2a9d0;
   --purple: #b5a0ed;
   /* 函数图像专用：网格/坐标轴单独用色，避免和背景融在一起 */
   --plot-grid: #8293ab;
@@ -2871,7 +2871,7 @@ html[data-theme="light"] {
   --text: #1c2430;
   --muted: #5e6b7a;
   --dim: #657181;
-  --accent: #0f7a6a;
+  --accent: #b03671;
   --purple: #7a5ad4;
   /* 浅色下网格同样要比面板边框更深，坐标轴用近正文色 */
   --plot-grid: #7f96b1;
@@ -4961,3 +4961,18 @@ html {
   background: var(--control-accent-bg);
   color: var(--text);
 }
+
+/* 点击与拖动效果始终位于界面之上且不拦截交互。 */
+#minxi-ba-spark { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 9999; }
+.wallpaper-effect-toggle { display: flex; align-items: center; gap: 8px; margin: 14px 0; color: var(--text); font-size: 12px; }
+.wallpaper-effect-toggle input { accent-color: var(--accent); }
+
+.article-content .plot-parameters { display: flex; flex-wrap: wrap; gap: 8px 18px; padding: 8px 12px; color: var(--text); }
+.article-content .plot-parameters label { display: flex; align-items: center; gap: 8px; font-size: 12px; }
+.article-content .plot-parameters input { width: 120px; accent-color: var(--accent); }
+.article-content .plot-parameters output { min-width: 32px; font-family: var(--mono); color: var(--accent); }
+
+/* Inline writing is confined to the preview mode. */
+.writing-workspace { position: relative; }
+.writing-workspace .inline-add { display: none; }
+.writing-workspace[data-mode="preview"] .inline-add { display: block; position: absolute; z-index: 2; bottom: 12px; right: 20px; }

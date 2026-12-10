@@ -1217,3 +1217,47 @@ test('preview inherits only a safe custom accent and updates without reloading',
   assert.equal(preview('内容').documentElement.style.getPropertyValue('--accent'), '');
   root.style.removeProperty('--accent');
 });
+
+test('inline writing edits the selected Markdown block and preserves the surrounding source', () => {
+  const w = dom.window;
+  const workspace = w.document.createElement('div'); workspace.dataset.mode = 'preview';
+  const field = w.document.createElement('textarea');
+  const frame = w.document.createElement('iframe');
+  const addButton = w.document.createElement('button');
+  w.document.body.append(workspace); workspace.append(field, frame, addButton);
+  const source = '# 标题\n\n一段 **粗体**\n\n```js\na()\n```\n'; field.value = source;
+  const doc = frame.contentDocument;
+  doc.body.innerHTML = '<div class="article-content"></div>';
+  doc.querySelector('.article-content').append(w.MinxiPreview.buildFragment({ body: source }));
+  let finishes = 0;
+  const editor = w.MinxiInlineEditor({ workspace, field, frame, addButton, onFinish: () => { finishes++; w.MinxiPreview.patch(doc, { body: field.value }); } });
+  const paragraph = doc.querySelector('.article-content p'); paragraph.click();
+  const inline = doc.querySelector('.inline-md-edit');
+  assert.equal(inline.value, '一段 **粗体**');
+  inline.value = '修改 $x$'; inline.dispatchEvent(new w.Event('input', { bubbles: true }));
+  assert.equal(field.value, '# 标题\n\n修改 $x$\n\n```js\na()\n```\n');
+  inline.blur(); assert.equal(finishes, 1);
+  assert(doc.querySelector('.katex'));
+  addButton.click();
+  const blank = doc.querySelector('.inline-md-edit'); assert(blank);
+  blank.blur(); assert.equal(field.value, '# 标题\n\n修改 $x$\n\n```js\na()\n```\n', 'empty append does not modify source');
+  addButton.click(); const next = doc.querySelector('.inline-md-edit');
+  next.value = '新段落'; next.dispatchEvent(new w.Event('input', { bubbles: true })); next.blur();
+  assert(field.value.endsWith('```\n\n新段落'));
+  workspace.dataset.mode = 'split'; doc.querySelector('.article-content p').click();
+  assert.equal(doc.querySelector('.inline-md-edit'), null);
+  workspace.remove();
+});
+
+test('inline editing falls back to full source when math normalization changes line numbers', () => {
+  const w = dom.window; const workspace = w.document.createElement('div'); workspace.dataset.mode = 'preview';
+  const field = w.document.createElement('textarea'); const frame = w.document.createElement('iframe');
+  workspace.append(field, frame); w.document.body.append(workspace);
+  field.value = '多行 $a\n+b$ 公式\n\n下段';
+  const doc = frame.contentDocument; doc.body.innerHTML = '<div class="article-content"></div>';
+  doc.querySelector('.article-content').append(w.MinxiPreview.buildFragment({ body: field.value }));
+  w.MinxiInlineEditor({ workspace, field, frame });
+  doc.querySelector('.article-content p').click();
+  assert.equal(doc.querySelector('.inline-md-edit').value, field.value);
+  workspace.remove();
+});

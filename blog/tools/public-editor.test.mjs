@@ -13,6 +13,7 @@ async function editor(draft, setup) {
   setup?.(w);
   if (draft) w.localStorage.setItem('minxi.public.editor.draft', JSON.stringify(draft));
   w.eval(await readFile('source/admin/preview.js', 'utf8'));
+  w.eval(await readFile('themes/minxi/source/js/latex-catalog.js', 'utf8'));
   w.eval(await readFile('themes/minxi/source/js/editor.js', 'utf8'));
   await wait();
   return dom;
@@ -180,5 +181,20 @@ test('all offline LaTeX picker symbols render and fraction templates include bot
       body.value = ''; body.setSelectionRange(0, 0);
       d.querySelector('#public-insert-latex-symbol').click();
     }
+  } finally { dom.window.close(); }
+});
+
+
+test('KaTeX catalog entries are searchable and insertable', async () => {
+  const dom = await editor(); const w = dom.window, d = w.document;
+  try {
+    assert(w.MinxiLatexCatalog.length > 400);
+    d.querySelector('#public-insert-latex-symbol').click();
+    const search = d.querySelector('#public-latex-symbol-search');
+    search.value = 'mathfrak'; search.dispatchEvent(new w.Event('input', { bubbles: true }));
+    const card = [...d.querySelectorAll('.latex-symbol-card')].find(c => c.querySelector('.latex-symbol-name').textContent === '\\mathfrak{}');
+    assert(card && card.querySelector('.katex') && !card.querySelector('.katex-error'));
+    card.click();
+    assert.equal(d.querySelector('#public-f-body').value, '\\mathfrak{}');
   } finally { dom.window.close(); }
 });

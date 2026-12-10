@@ -291,6 +291,37 @@ function initPlot(figure) {
     stage.append(tooltip);
     syncToggles();
   };
+  // 参数直接绑定到安全表达式闭包；每张图各自维护滑块状态。
+  if (Object.keys(spec.parameters).length) {
+    const controls = figure.ownerDocument.createElement('div');
+    controls.className = 'plot-parameters';
+    controls.setAttribute('role', 'group');
+    controls.setAttribute('aria-label', '函数参数');
+    for (const name of Object.keys(spec.parameters).sort()) {
+      const label = figure.ownerDocument.createElement('label');
+      const title = figure.ownerDocument.createElement('span');
+      title.textContent = name;
+      const input = figure.ownerDocument.createElement('input');
+      const range = spec.parameterRanges[name] || { min: -10, max: 10, step: 0.1 };
+      input.type = 'range'; input.min = String(range.min); input.max = String(range.max); input.step = String(range.step);
+      input.value = String(spec.parameters[name]);
+      input.setAttribute('aria-label', `参数 ${name}`);
+      const output = figure.ownerDocument.createElement('output');
+      output.textContent = input.value;
+      input.addEventListener('input', () => {
+        const value = Number(input.value);
+        if (!Number.isFinite(value)) return;
+        spec.parameters[name] = value;
+        output.textContent = input.value;
+        selectedPointKey = selectedPointInfo = selectedLineKey = selectedLineInfo = null;
+        updateSelectedReadout();
+        scheduleDraw();
+      });
+      label.append(title, input, output);
+      controls.append(label);
+    }
+    stage.before(controls);
+  }
   let drawQueued = false;
   const scheduleDraw = () => {
     if (drawQueued) return;

@@ -986,3 +986,79 @@ test('editor preview graph nodes drag locally and save reports all source positi
     assert.match(readout.textContent, /拖动平移/, '退出后恢复默认提示');
   } finally { page.window.close(); }
 });
+
+test('section graph syntax and grap fences work with existing syntax', () => {
+  const spec = plots.parseGraphSpec('title: 测试\nNode:\nA ;\nB ;\nEdge:\nA -> B 5\nB -- C\nalgo: mst');
+  assert.equal(spec.nodes.size, 3);
+  assert.equal(spec.edges[0].weight, 5);
+  assert.equal(spec.edges[0].directed, true);
+  assert.equal(spec.edges[1].directed, false);
+  assert.equal(spec.algorithm, 'mst');
+  assert.match(plots.convertPlotFences('```grap\nNode:\nA ;\n```'), /md-graph/);
+});
+
+test('plot supports RGB triples and additional trigonometric functions', () => {
+  const spec = plots.parsePlotSpec('f=abs(x)+3 ; color=[12,34,56]\nf=sinh(x)+sec(x)');
+  assert.equal(spec.functions.length, 2);
+  assert.equal(spec.functions[0].color, '#0c2238');
+  assert.equal(spec.functions[1].fn(0), 1);
+});
+
+test('parameterized formulas use shared, independent a b c values and implicit multiplication', () => {
+  const spec = plots.parsePlotSpec('f=ax+b\nf=a*x+c');
+  assert.equal(spec.functions.length, 2);
+  assert.deepEqual(spec.parameters, { a: 1, b: 0, c: 0 });
+  assert.equal(spec.functions[0].fn(2), 2);
+  spec.parameters.a = 3; spec.parameters.b = -1;
+  assert.equal(spec.functions[0].fn(2), 5);
+  assert.equal(spec.functions[1].fn(2), 6);
+  assert.equal(plots.parsePlotSpec('f=ax+b').functions[0].fn(2), 2);
+});
+
+test('parameter sliders redraw the plotted curve without changing the source', async () => {
+  const page = await interactiveDom(render(`${FENCE}plot\nf=ax+b\n${FENCE}`));
+  try {
+    const fig = page.window.document.querySelector('.md-plot');
+    const source = fig.dataset.plotSource;
+    const slider = fig.querySelector('input[aria-label="参数 a"]');
+    assert(slider);
+    assert(fig.querySelector('input[aria-label="参数 b"]'));
+    const stage = fig.querySelector('.plot-stage');
+    const before = stage.innerHTML;
+    slider.value = '2'; slider.dispatchEvent(new page.window.Event('input', { bubbles: true }));
+    await waitFrame();
+    assert.notEqual(stage.innerHTML, before);
+    assert.equal(fig.dataset.plotSource, source);
+    assert.equal(slider.closest('label').querySelector('output').textContent, '2');
+  } finally { page.window.close(); }
+});
+
+test('parameter intervals use one-thousandth of their width and initialize inside the range', () => {
+  const spec = plots.parsePlotSpec('f=ax+b ; a=[-2,3] ; b=[2,4] ; color=red');
+  assert.deepEqual(spec.parameterRanges.a, { min: -2, max: 3, step: 0.005 });
+  assert.deepEqual(spec.parameterRanges.b, { min: 2, max: 4, step: 0.002 });
+  assert.deepEqual(spec.parameters, { a: 1, b: 2 });
+  assert.equal(spec.functions[0].fn(2), 4);
+  const other = plots.parsePlotSpec('a=[.1, .3]\nf=ax ; a=[-1e-3,2e-3]');
+  assert.deepEqual(other.parameterRanges.a, { min: -0.001, max: 0.002, step: 0.000003 });
+  assert.equal(other.parameters.a, 0.002);
+  for (const invalid of ['[3,2]', '[1,1]', '[NaN,2]', '[1, Infinity]', '[1,2]junk', '[1e308,-1e308]']) {
+    assert.equal(plots.parsePlotSpec(`f=ax ; a=${invalid}`).parameterRanges.a, undefined, invalid);
+  }
+  assert.deepEqual(plots.parsePlotSpec('f=ax').parameters, { a: 1 });
+});
+
+test('parameter slider reflects configured interval and updates curve precisely', async () => {
+  const page = await interactiveDom(render(`${FENCE}plot\nf=ax ; a=[-2,3]\n${FENCE}`));
+  try {
+    const fig = page.window.document.querySelector('.md-plot');
+    const slider = fig.querySelector('input[aria-label="参数 a"]');
+    assert.equal(slider.min, '-2'); assert.equal(slider.max, '3'); assert.equal(slider.step, '0.005');
+    assert.equal(slider.value, '1');
+    const before = fig.querySelector('.plot-stage').innerHTML;
+    slider.value = '1.005'; slider.dispatchEvent(new page.window.Event('input', { bubbles: true }));
+    await waitFrame();
+    assert.equal(fig.querySelector('output').textContent, '1.005');
+    assert.notEqual(fig.querySelector('.plot-stage').innerHTML, before);
+  } finally { page.window.close(); }
+});

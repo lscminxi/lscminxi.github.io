@@ -54,6 +54,8 @@ function parseColor(value) {
   if (typeof value !== 'string') return '';
   const text = value.trim().toLowerCase();
   if (NAMED_COLORS[text]) return NAMED_COLORS[text];
+  const rgb = /^\[\s*(\d{1,3})\s*,\s*(\d{1,3})\s*,\s*(\d{1,3})\s*\]$/.exec(text);
+  if (rgb && rgb.slice(1).every((value) => Number(value) <= 255)) return '#' + rgb.slice(1).map((value) => Number(value).toString(16).padStart(2, '0')).join('');
   if (/^#[0-9a-f]{3}$/.test(text) || /^#[0-9a-f]{6}$/.test(text)) return text;
   return '';
 }
@@ -63,6 +65,9 @@ function parseColor(value) {
 const FUNCTIONS = {
   sin: Math.sin, cos: Math.cos, tan: Math.tan,
   asin: Math.asin, acos: Math.acos, atan: Math.atan,
+  sinh: Math.sinh, cosh: Math.cosh, tanh: Math.tanh,
+  asinh: Math.asinh, acosh: Math.acosh, atanh: Math.atanh,
+  sec: (x) => 1 / Math.cos(x), csc: (x) => 1 / Math.sin(x), cot: (x) => 1 / Math.tan(x),
   sqrt: Math.sqrt, abs: Math.abs, exp: Math.exp,
   ln: Math.log, log: Math.log10, log10: Math.log10,
   floor: Math.floor, ceil: Math.ceil, round: Math.round,
@@ -81,14 +86,19 @@ function tokenizeExpression(source) {
     const number = /^(?:\d+\.?\d*(?:[eE][+-]?\d+)?|\.\d+(?:[eE][+-]?\d+)?)/.exec(source.slice(i));
     if (number) { tokens.push({ type: 'num', value: Number(number[0]) }); i += number[0].length; continue; }
     const ident = /^[A-Za-z]+/.exec(source.slice(i));
-    if (ident) { tokens.push({ type: 'ident', value: ident[0].toLowerCase() }); i += ident[0].length; continue; }
+    if (ident) {
+      const name = ident[0].toLowerCase();
+      if (/^[xabc]+$/.test(name) && name.length > 1) for (const value of name) tokens.push({ type: 'ident', value });
+      else tokens.push({ type: 'ident', value: name });
+      i += ident[0].length; continue;
+    }
     throw new Error(`表达式里有不支持的字符：${ch}`);
   }
   return tokens;
 }
 
 /** 把表达式编译成 (x) => y；语法或名字不合法时抛错，调用方忽略该行即可。 */
-function compileExpression(source) {
+function compileExpression(source, parameters = {}) {
   if (typeof source !== 'string' || !source.trim() || source.length > MAX_EXPR_LENGTH) {
     throw new Error('表达式为空或过长');
   }
@@ -154,6 +164,10 @@ function compileExpression(source) {
     }
     if (token.type === 'ident') {
       if (token.value === 'x') return (x) => x;
+      if (/^[abc]$/.test(token.value)) {
+        if (!Object.hasOwn(parameters, token.value)) parameters[token.value] = token.value === 'a' ? 1 : 0;
+        return () => parameters[token.value];
+      }
       if (Object.hasOwn(CONSTANTS, token.value)) return () => CONSTANTS[token.value];
       if (Object.hasOwn(FUNCTIONS, token.value)) {
         if (!next() || tokens[pos - 1].type !== '(') throw new Error(`函数 ${token.value} 后面需要括号`);
@@ -200,6 +214,15 @@ const finitePair = (text) => {
   const a = Number(match[1]); const b = Number(match[2]);
   return a < b ? [a, b] : null;
 };
+// Parameter ranges are strict numeric pairs, not arbitrary expressions.
+const parameterRange = (text) => {
+  const n = '[+-]?(?:\\d+(?:\\.\\d*)?|\\.\\d+)(?:[eE][+-]?\\d+)?';
+  const match = new RegExp('^\\s*\\[\\s*(' + n + ')\\s*,\\s*(' + n + ')\\s*\\]\\s*$').exec(String(text));
+  if (!match) return null;
+  const min = Number(match[1]), max = Number(match[2]);
+  const step = (max - min) / 1000;
+  return Number.isFinite(min) && Number.isFinite(max) && max > min && Number.isFinite(step) && step > 0 ? { min, max, step } : null;
+};
 const parsePoints = (text) => {
   const points = [];
   for (const match of String(text).matchAll(/\(\s*(-?\d+\.?\d*)\s*,\s*(-?\d+\.?\d*)\s*\)/g)) {
@@ -222,12 +245,17 @@ const PLOT_PAD = { left: 50, right: 16, top: 16, bottom: 38 };
 function parsePlotSpec(source) {
   const spec = {
     functions: [], pointSets: [], xRange: [-10, 10], yRange: null,
-    grid: true, coords: true, intersections: true, interactive: true, title: '',
+    grid: true, coords: true, intersections: true, interactive: true, title: '', parameters: {}, parameterRanges: {},
   };
   for (const rawLine of String(source).split('\n')) {
     const line = rawLine.trim();
     if (!line || line.startsWith('#') || line.startsWith('//')) continue;
     let match;
+    if ((match = /^([abc])\s*=\s*(.+)$/i.exec(line))) {
+      const range = parameterRange(match[2]);
+      if (range) spec.parameterRanges[match[1].toLowerCase()] = range;
+      continue;
+    }
     if ((match = /^title\s*[:：]\s*(.+)$/i.exec(line))) { spec.title = labelText(match[1]); continue; }
     if ((match = /^(?:algo|algorithm|算法)\s*[:：]\s*(.+)$/i.exec(line))) { spec.algorithm = parseGraphAlgorithm(match[1]); continue; }
     if ((match = /^grid\s*[:：]\s*(.+)$/i.exec(line))) { spec.grid = truthy(match[1], true); continue; }
@@ -267,8 +295,13 @@ function parsePlotSpec(source) {
     if ((match = /^(?:f(?:\(x\))?|y)\s*[:=：]\s*(.+)$/i.exec(line))) {
       const [expr, options] = splitOptions(match[1]);
       try {
+        const fn = compileExpression(expr, spec.parameters);
+        for (const name of ['a', 'b', 'c']) {
+          const range = parameterRange(options[name]);
+          if (range) spec.parameterRanges[name] = range;
+        }
         spec.functions.push({
-          fn: compileExpression(expr),
+          fn,
           expr,
           color: parseColor(options.color) || '',
           label: '',
@@ -282,10 +315,17 @@ function parsePlotSpec(source) {
     // 不认识的行当作函数表达式试一次（允许直接写 `x^2+1` 一行一个函数）
     if (!line.includes(':') && !line.includes('：')) {
       try {
-        spec.functions.push({ fn: compileExpression(line), expr: line, color: '', label: '', width: 2.5, dash: false });
+        spec.functions.push({ fn: compileExpression(line, spec.parameters), expr: line, color: '', label: '', width: 2.5, dash: false });
         if (spec.functions.length >= 8) break;
       } catch { /* 忽略 */ }
     }
+  }
+  for (const name of Object.keys(spec.parameters)) {
+    const range = spec.parameterRanges[name];
+    if (!range) continue;
+    const initial = Math.max(range.min, Math.min(range.max, spec.parameters[name]));
+    const steps = Math.max(0, Math.min(1000, Math.round((initial - range.min) / range.step)));
+    spec.parameters[name] = steps === 0 ? range.min : steps === 1000 ? range.max : Number((range.min + steps * range.step).toPrecision(15));
   }
   spec.functions.forEach((item, index) => { item.color = item.color || PALETTE[index % PALETTE.length]; });
   spec.pointSets.forEach((item, index) => { item.color = item.color || PALETTE[(spec.functions.length + index) % PALETTE.length]; });
@@ -725,7 +765,7 @@ function parseGraphSpec(source) {
     const weight = hasExplicitWeight ? explicitWeight : (Number.isFinite(numericLabel) ? numericLabel : 1);
     spec.edges.push({
       from, to,
-      directed: spec.directed && arrow,
+      directed: arrow && (spec.directed || options.sectionArrow === true),
       color: parseColor(options.color) || '',
       label: rawLabel || (hasExplicitWeight ? String(explicitWeight) : ''),
       // 有名称又写了边权时，图上的标注同时显示名称与边权，别把权重藏掉。
@@ -739,8 +779,17 @@ function parseGraphSpec(source) {
       dash: truthy(options.dash, false),
     });
   };
+  let section = '';
   for (const rawLine of String(source).split('\n')) {
-    const line = rawLine.trim();
+    let line = rawLine.trim();
+    if (/^(?:node|edge)\s*[:：]\s*$/i.test(line)) { section = line.split(/[:：]/)[0].toLowerCase(); continue; }
+    const isDirective = /^(?:title|algo|algorithm|算法|directed|type|有向|node|edge)\s*[:：]/i.test(line);
+    if (section === 'node' && !isDirective) line = 'node: ' + line;
+    const sectionEdge = section === 'edge' && !isDirective;
+    if (sectionEdge) {
+      const weighted = /^(.*?)\s+(-?(?:\d+\.?\d*|\.\d+))\s*$/.exec(line);
+      line = 'edge: ' + (weighted ? weighted[1] + ' ; weight=' + weighted[2] : line);
+    }
     if (!line || line.startsWith('#') || line.startsWith('//')) continue;
     let match;
     if ((match = /^title\s*[:：]\s*(.+)$/i.exec(line))) { spec.title = labelText(match[1]); continue; }
@@ -774,6 +823,7 @@ function parseGraphSpec(source) {
     }
     if ((match = /^(?:edge|边)\s*[:：]\s*(.+)$/i.exec(line))) {
       const [body, options] = splitOptions(match[1]);
+      if (sectionEdge) options.sectionArrow = true;
       const weighted = parseInlineWeightedEdge(body);
       if (weighted) {
         addEdge(weighted.from, weighted.to, weighted.arrow, options, weighted.weight);
@@ -1167,7 +1217,7 @@ function renderGraphSvg(spec) {
 
 /* ---------------- Marked 扩展：```plot / ```graph 围栏 ---------------- */
 
-const FENCE_OPEN = /^```(plot|graph)[ \t]*(?:\n|$)/;
+const FENCE_OPEN = /^```(plot|graph|grap)[ \t]*(?:\n|$)/;
 const FENCE_CLOSE = /^```[ \t]*$/;
 
 function makeExtension(kind) {
@@ -1181,7 +1231,7 @@ function makeExtension(kind) {
     },
     tokenizer(src) {
       const open = FENCE_OPEN.exec(src);
-      if (!open || open[1] !== kind) return undefined;
+      if (!open || (open[1] !== kind && !(kind === 'graph' && open[1] === 'grap'))) return undefined;
       const lines = src.slice(open[0].length).split('\n');
       let consumed = open[0].length;
       const body = [];
@@ -1223,7 +1273,7 @@ function convertPlotFences(markdown) {
     const line = lines[index];
     const trimmed = line.trim();
     if (!fenceChar) {
-      const open = /^```(plot|graph)[ \t]*$/.exec(trimmed);
+      const open = /^```(plot|graph|grap)[ \t]*$/.exec(trimmed);
       if (open) {
         // 向后找结束围栏
         const body = [];

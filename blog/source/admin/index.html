@@ -8,8 +8,8 @@
   <meta name="robots" content="noindex, nofollow">
   <meta name="theme-color" content="#0b0e14">
   <link rel="icon" id="admin-favicon" href="https://cdn.luogu.com.cn/upload/usericon/1549479.png">
-  <link rel="stylesheet" href="/css/main.css?v=wallpaper-defer-1">
-  <link rel="stylesheet" href="./admin.css?v=wallpaper-batch-1">
+  <link rel="stylesheet" href="/css/main.css?v=inline-editor-1">
+  <link rel="stylesheet" href="./admin.css?v=inline-editor-1">
   <link rel="stylesheet" href="/vendor/katex/katex.min.css">
   <!-- 和前台同一个主题脚本：先定下 data-theme（访客自己的选择），再接线顶栏的主题切换。
        注意：admin 目录在 _config.yml 里被 skip_render 跳过，这里的 HTML 是原样复制的，
@@ -35,10 +35,11 @@
   </script>
   <script src="/js/theme.js?v=theme-1"></script>
   <script src="./admin-look.js?v=admin-look-1"></script>
-  <script src="./preview.js?v=transparent-frame-1" defer></script>
+  <script src="./preview.js?v=parameter-range-1" defer></script>
   <script src="/js/solution-format.js?v=1" defer></script>
   <script src="./appearance.js?v=appearance-cards-1" defer></script>
-  <script src="./admin.js?v=wallpaper-batch-1" defer></script>
+  <script src="/js/latex-catalog.js?v=1" defer></script>
+  <script src="./admin.js?v=inline-editor-1" defer></script>
 </head>
 <body class="admin-body">
   <header class="admin-topbar">
@@ -184,7 +185,7 @@
           <label class="field"><span>卡片透明度</span><div class="range-row"><input id="a-card-transparency" type="range" min="0" max="90" step="1"><output id="a-card-transparency-value">0%</output></div></label>
           <label class="field"><span>卡片毛玻璃模糊</span><div class="range-row"><input id="a-card-blur" type="range" min="0" max="20" step="1"><output id="a-card-blur-value">0px</output></div></label>
           <label class="field"><span>卡片圆角</span><div class="range-row"><input id="a-card-radius" type="range" min="0" max="32" step="1"><output id="a-card-radius-value">9px</output></div></label>
-          <label class="field"><span>主题强调色</span><div class="range-row"><input id="a-accent-enabled" type="checkbox"> 自定义 <input id="a-accent-color" type="color" value="#5ce0c4" aria-label="主题强调色"></div><small class="muted">未勾选时跟随深浅主题默认颜色</small></label>
+          <label class="field"><span>主题强调色</span><div class="range-row"><input id="a-accent-enabled" type="checkbox"> 自定义 <input id="a-accent-color" type="color" value="#f2a9d0" aria-label="主题强调色"></div><small class="muted">未勾选时跟随深浅主题默认颜色</small></label>
           <div class="field">
             <span>图片库（已上传到 /images/）</span>
             <div class="appearance-picker">
@@ -322,7 +323,7 @@
           <div class="preview-modes" role="group" aria-label="编辑器视图">
             <button class="btn ghost small" type="button" data-editor-mode="edit" aria-pressed="false">编辑</button>
             <button class="btn ghost small" type="button" data-editor-mode="split" aria-pressed="true">分屏</button>
-            <button class="btn ghost small" type="button" data-editor-mode="preview" aria-pressed="false">预览</button>
+            <button class="btn ghost small" type="button" data-editor-mode="preview" aria-pressed="false" title="点击正文块编辑 Markdown；按 Esc 或点击别处恢复预览，Shift 点击图表可编辑源码">所见即写</button>
             <button class="btn ghost small" type="button" data-editor-mode="zen" aria-pressed="false" title="隐藏后台其余面板，专注分屏写作（Esc 退出）">纯净</button>
           </div>
           <button class="btn ghost small" id="insert-math" type="button">插入公式</button>
@@ -375,6 +376,7 @@ intersections: on
 interactive: on
 ```</code></pre>
           <ul>
+            <li>函数中的 a、b、c 会生成参数滑块，默认范围 -10 到 10、步长 0.1；可写 <code>f=ax ; a=[-2,3]</code> 设置区间，步长为区间长度的 1/1000。同一张图内同名参数共用滑块，重复设置时以后一次有效区间为准；初始值会限制到区间内。参数仅改变当前浏览器中的图像。</li>
             <li><code>f: 表达式</code> 画一条函数曲线；也可以把表达式单独写一行。支持 <code>+ - * / ^</code>、括号、隐式乘法（如 <code>2x</code>、<code>2(x+1)</code>）、常数 <code>pi</code>、<code>e</code>、<code>tau</code>，以及 <code>sin cos tan asin acos atan sqrt abs exp ln log log10 floor ceil round</code>。选项：<code>color=</code> 颜色、<code>width=1~6</code> 线宽、<code>dash=true</code> 虚线。</li>
             <li><code>points: (x,y), ...</code> 画散点；加 <code>connect=true</code> 依次连成折线，可配 <code>color=</code> 与 <code>size=2~9</code>。<code>line: (x1,y1), (x2,y2), ...</code> 是必然连线的简写。</li>
             <li><code>x: 最小值, 最大值</code>、<code>y: 最小值, 最大值</code> 固定坐标范围；不写 <code>y:</code> 时按曲线和点的范围自动留边距。<code>title:</code> 是图下方标题。</li>
@@ -405,9 +407,11 @@ edge: A -[4]- C
           </ul>
         </div>
       </details>
-      <div class="writing-workspace" id="writing-workspace" data-mode="split">
+      <p class="muted small">所见即写：点击正文块编辑 Markdown，点击别处或按 Esc 恢复渲染；图表可交互，按住 Shift 点击图表可编辑源码。文末按钮可添加内容。</p>
+  <div class="writing-workspace" id="writing-workspace" data-mode="split">
       <textarea aria-label="正文 Markdown" id="f-body" class="code-area tall" spellcheck="false" placeholder="写下正文，可以用 ```cpp 代码块。&#10;&#10;&lt;!-- more --&gt; 之前的内容会作为摘要显示在首页卡片上（若填写了描述则以描述为准）。"></textarea>
       <iframe id="post-preview" title="文章实时预览" sandbox="allow-same-origin" referrerpolicy="no-referrer"></iframe>
+    <button type="button" class="inline-add btn ghost small" id="admin-inline-add">＋ 在文末写作</button>
       </div>
       <p id="preview-status" class="muted small" role="status"></p>
       <div class="panel-actions">

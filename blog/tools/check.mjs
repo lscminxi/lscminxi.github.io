@@ -61,7 +61,7 @@ assert(index.includes("data-open-wallpaper"), "Background picker trigger is miss
 for (const id of ["wallpaper-save-current", "wallpaper-saved-grid", "wallpaper-saved-note", "wallpaper-saved-empty"]) {
   assert(index.includes(`id="${id}"`), `Logged-in wallpaper saving UI is missing: #${id}`);
 }
-assert(index.includes("/js/wallpaper.js?v=wallpaper-cards-1"), "Wallpaper script must use the saved-wallpaper cache version");
+assert(index.includes("/js/wallpaper.js?v=wallpaper-pink-1"), "Wallpaper script must use the saved-wallpaper cache version");
 const defaultSrc = /data-wallpaper-src="([^"]*)"/.exec(index);
 assert.equal(
   decoded(defaultSrc?.[1] ?? ""),
