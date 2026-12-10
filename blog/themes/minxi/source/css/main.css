@@ -4974,3 +4974,8 @@ html {
 .article-content .plot-parameters label { display: flex; align-items: center; gap: 8px; font-size: 12px; }
 .article-content .plot-parameters input { width: 120px; accent-color: var(--accent); }
 .article-content .plot-parameters output { min-width: 32px; font-family: var(--mono); color: var(--accent); }
+
+/* Inline writing is confined to the preview mode. */
+.writing-workspace { position: relative; }
+.writing-workspace .inline-add { display: none; }
+.writing-workspace[data-mode="preview"] .inline-add { display: block; position: absolute; z-index: 2; bottom: 12px; right: 20px; }

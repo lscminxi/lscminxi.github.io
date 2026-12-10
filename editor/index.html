@@ -35,7 +35,7 @@
   <script src="/js/wallpaper.js?v=wallpaper-pink-1"></script>
   <link rel="icon" type="image/png" href="https://cdn.luogu.com.cn/upload/usericon/1549479.png">
   <link rel="apple-touch-icon" href="https://cdn.luogu.com.cn/upload/usericon/1549479.png">
-  <link rel="stylesheet" href="/css/main.css?v=plot-parameters-1">
+  <link rel="stylesheet" href="/css/main.css?v=inline-editor-1">
   <link rel="stylesheet" href="/vendor/katex/katex.min.css">
   <style>
     :root {
@@ -88,7 +88,7 @@
       <div class="preview-modes" role="group" aria-label="编辑器视图">
         <button class="btn ghost small" type="button" data-editor-mode="edit" aria-pressed="false">编辑</button>
         <button class="btn ghost small" type="button" data-editor-mode="split" aria-pressed="true">分屏</button>
-        <button class="btn ghost small" type="button" data-editor-mode="preview" aria-pressed="false">预览</button>
+        <button class="btn ghost small" type="button" data-editor-mode="preview" aria-pressed="false" title="点击正文块编辑 Markdown；按 Esc 或点击别处恢复预览，Shift 点击图表可编辑源码">所见即写</button>
         <button class="btn ghost small" type="button" data-editor-mode="zen" aria-pressed="false" title="隐藏其余面板，专注分屏写作（Esc 退出）">纯净</button>
       </div>
       <button class="btn ghost small" id="public-insert-math" type="button">插入公式</button>
@@ -145,9 +145,11 @@ edge: A -[4]- C
     </div>
   </details>
 
+  <p class="muted small">所见即写：点击正文块编辑 Markdown，点击别处或按 Esc 恢复渲染；图表可交互，按住 Shift 点击图表可编辑源码。文末按钮可添加内容。</p>
   <div class="writing-workspace" id="public-writing-workspace" data-mode="split">
     <textarea aria-label="正文 Markdown" id="public-f-body" class="code-area tall" spellcheck="false" placeholder="写下正文，可以用 ```cpp 代码块。"></textarea>
     <iframe id="public-post-preview" title="文章实时预览" sandbox="allow-same-origin" referrerpolicy="no-referrer"></iframe>
+    <button type="button" class="inline-add btn ghost small" id="public-inline-add">＋ 在文末写作</button>
   </div>
 
   <p id="public-preview-status" class="muted small" role="status"></p>
@@ -178,9 +180,9 @@ edge: A -[4]- C
   </div>
 </section>
 
-<script src="/admin/preview.js?v=plot-parameters-1" defer></script>
+<script src="/admin/preview.js?v=inline-editor-1" defer></script>
 <script src="/js/latex-catalog.js?v=1" defer></script>
-<script src="/js/editor.js?v=latex-catalog-1" defer></script>
+<script src="/js/editor.js?v=inline-editor-1" defer></script>
 
 <script src="/js/solution-format.js?v=1" defer></script>
 </main>

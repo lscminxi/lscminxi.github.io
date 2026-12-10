@@ -51,6 +51,7 @@ const registerFigureSignatures = (root) => {
 window.MinxiPreview = {
   // 把 Markdown 渲染成可插入的 DOM 片段（document 全页与 patch 增量共用）。
   buildFragment({ body = '', openFolds = [], plotViews = [], graphViews = [] } = {}) {
+    const originalBody = body;
     // 预处理跨行 inline math，避免矩阵等多行公式前后有字符时渲染失败
     body = preprocessInlineMath(body);
     // Sanitize before inserting. The sandboxed iframe also blocks scripts, forms
@@ -116,7 +117,9 @@ window.MinxiPreview = {
           }
         }
       };
-      stampTokenBlocks([...fragment.children], markdown.lexer(body), body, 1);
+      // Normalization can change line numbers. Do not offer block editing with
+      // potentially incorrect offsets; the inline editor falls back to the whole source.
+      if (body === originalBody) stampTokenBlocks([...fragment.children], markdown.lexer(body), body, 1);
     } catch { /* 行号只是同步辅助，标不上不影响预览本身 */ }
     // Native <details> remains clickable in the script-free iframe. Give each
     // fold a stable key so the editor can preserve its state across live updates.
@@ -165,9 +168,9 @@ window.MinxiPreview = {
       <meta name="viewport" content="width=device-width,initial-scale=1">
       <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src https: data:;">
       <base href="${escape(location.origin)}/">
-      <link rel="stylesheet" href="/css/main.css?v=accent-details-1">
+      <link rel="stylesheet" href="/css/main.css?v=inline-editor-1">
       <link rel="stylesheet" href="/vendor/katex/katex.min.css">
-      <style>html,body{background:transparent}body{padding:24px;overflow-wrap:anywhere}h1{font-size:33px;line-height:1.55;margin:0 0 12px}.article-content{font-size:16px!important;line-height:2;min-width:0}.article-description{margin-bottom:24px}.preview-empty{color:var(--muted)}</style>
+      <style>html,body{background:transparent}body{padding:24px;overflow-wrap:anywhere}h1{font-size:33px;line-height:1.55;margin:0 0 12px}.article-content{font-size:16px!important;line-height:2;min-width:0}.article-description{margin-bottom:24px}.preview-empty{color:var(--muted)}.inline-md-edit{display:block;box-sizing:border-box;width:100%;min-height:3.5em;resize:vertical;padding:10px 12px;border:1px solid var(--accent);border-radius:8px;background:var(--bg);color:var(--text);font:inherit;line-height:1.8;outline:2px solid transparent;white-space:pre-wrap}.inline-md-edit:focus{outline-color:var(--accent)}html.inline-writing .article-content{min-height:10em}html.inline-writing .article-content > [data-source-line]{cursor:text}</style>
       <title>文章预览</title></head><body>
       <h1>${escape(title || '未命名文章')}</h1>
       <p class="article-description">${escape(description)}</p>
@@ -249,3 +252,88 @@ if (typeof MutationObserver !== 'undefined') {
     }
   }).observe(document.documentElement, { attributes: true, attributeFilter: ['style'] });
 }
+
+// The textarea remains the sole source of truth. Only the active rendered block
+// is temporarily replaced with its Markdown; leaving it restores the preview.
+window.MinxiInlineEditor = function ({ workspace, field, frame, addButton, onFinish }) {
+  let active = null;
+  const enabled = () => workspace.dataset.mode === 'preview';
+  function finish() {
+    if (!active) return;
+    const current = active; active = null;
+    if (current.original) current.editor.replaceWith(current.original); else current.editor.remove();
+    field.setSelectionRange(current.start + current.editor.selectionStart, current.start + current.editor.selectionEnd);
+    // The editor's normal input handlers schedule rendering and persistence.
+    field.dispatchEvent(new Event('input', { bubbles: true }));
+    onFinish?.();
+  }
+  function begin(element, append = false) {
+    if (!enabled() || active) return;
+    const doc = frame.contentDocument;
+    const content = doc?.querySelector('.article-content');
+    if (!content) return;
+    let start = field.value.length, end = start;
+    if (!append) {
+      const block = element?.closest?.('[data-source-line]');
+      const top = block && [...content.children].find(node => node === block || node.contains(block));
+      const line = Number(top?.dataset.sourceLine), endLine = Number(top?.dataset.sourceEndLine);
+      if (!top || !Number.isInteger(line) || !Number.isInteger(endLine) || line < 1 || endLine <= line) {
+        // Unknown mappings (including normalized multiline math): edit the full
+        // source rather than risk modifying the wrong block.
+        start = 0; end = field.value.length; element = content.firstElementChild;
+      } else {
+        const starts = [0];
+        for (let i = 0; i < field.value.length; i++) if (field.value[i] === '\n') starts.push(i + 1);
+        if (line > starts.length) return;
+        start = starts[line - 1]; end = starts[endLine - 1] ?? field.value.length; element = top;
+      }
+    }
+    if (end > start && field.value[end - 1] === '\n') end--;
+    const prefix = append && field.value ? (field.value.endsWith('\n\n') ? '' : field.value.endsWith('\n') ? '\n' : '\n\n') : '';
+    const base = start;
+    const editor = doc.createElement('textarea');
+    editor.className = 'inline-md-edit'; editor.setAttribute('aria-label', '编辑 Markdown 块');
+    editor.spellcheck = false; editor.value = field.value.slice(start, end);
+    if (append) content.append(editor); else if (element) element.replaceWith(editor); else content.append(editor);
+    active = { editor, original: append ? null : element, start, end, base, prefix, snapshot: field.value };
+    const resize = () => { editor.style.height = 'auto'; editor.style.height = Math.max(56, editor.scrollHeight) + 'px'; };
+    editor.addEventListener('input', () => {
+      if (!active || active.editor !== editor) return;
+      if (field.value !== active.snapshot) { finish(); return; }
+      const insertion = editor.value ? active.prefix + editor.value : '';
+      field.value = field.value.slice(0, active.base) + insertion + field.value.slice(active.end);
+      active.start = active.base + (editor.value ? active.prefix.length : 0);
+      active.end = active.base + insertion.length; active.snapshot = field.value;
+      field.setSelectionRange(active.start + editor.selectionStart, active.start + editor.selectionEnd);
+      resize(); field.dispatchEvent(new Event('input', { bubbles: true }));
+    });
+    editor.addEventListener('blur', finish);
+    editor.addEventListener('keydown', (event) => {
+      if (event.key === 'Escape') { event.preventDefault(); editor.blur(); }
+      else if (event.key === 'ArrowUp' && event.shiftKey && !event.ctrlKey && !event.metaKey && !event.altKey && !event.isComposing) {
+        event.preventDefault(); finish();
+        field.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowUp', shiftKey: true, bubbles: true, cancelable: true }));
+      }
+    });
+    resize(); editor.focus(); editor.setSelectionRange(editor.value.length, editor.value.length);
+  }
+  function attach() {
+    const doc = frame.contentDocument; if (!doc || doc.__minxiInlineAttached) return;
+    doc.__minxiInlineAttached = true;
+    doc.documentElement.classList.toggle('inline-writing', enabled());
+    doc.addEventListener('click', (event) => {
+      if (!enabled() || active || event.defaultPrevented) return;
+      const content = doc.querySelector('.article-content');
+      if (!content || !content.contains(event.target)) return;
+      if (!event.shiftKey && event.target.closest('button, input, select, a, summary, .md-plot, .md-graph')) return;
+      if (event.target === content || event.target.closest('.preview-empty')) begin(null, true);
+      else begin(event.target);
+    });
+  }
+  frame.addEventListener('load', attach); attach();
+  addButton?.addEventListener('click', () => { if (active) { active.editor.blur(); setTimeout(() => begin(null, true), 0); } else begin(null, true); });
+  return { isActive: () => !!active, finish, updateMode() {
+    if (!enabled()) finish();
+    frame.contentDocument?.documentElement.classList.toggle('inline-writing', enabled());
+  } };
+};

@@ -1372,3 +1372,8 @@ html[data-card-custom="on"] .admin-body .taxonomy-chip {
 .wallpaper-batch-item input { accent-color: var(--accent); }
 .wallpaper-batch-item img { grid-column: 1 / -1; width: 100%; aspect-ratio: 16 / 9; object-fit: cover; border-radius: 5px; }
 .wallpaper-batch-item span { grid-column: 1 / -1; color: var(--text); font-size: 11px; overflow-wrap: anywhere; }
+
+/* Inline writing is confined to the preview mode. */
+.writing-workspace { position: relative; }
+.writing-workspace .inline-add { display: none; }
+.writing-workspace[data-mode="preview"] .inline-add { display: block; position: absolute; z-index: 2; bottom: 12px; right: 20px; }

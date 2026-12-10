@@ -605,8 +605,11 @@
   });
 
   // ---------------- 模式切换（编辑 / 分屏 / 预览 / 纯净） ----------------
+  const inlineEditor = window.MinxiInlineEditor?.({ workspace: writingWorkspace, field: body, frame: previewFrame, addButton: $('#public-inline-add'), onFinish: () => renderPreview() });
   const setEditorMode = (mode) => {
+    inlineEditor?.finish();
     writingWorkspace.dataset.mode = mode;
+    inlineEditor?.updateMode();
     document.body.classList.toggle('zen-editing', mode === 'zen');
     $$('[data-editor-mode]').forEach((item) => {
       item.setAttribute('aria-pressed', String(item.dataset.editorMode === mode));
@@ -750,7 +753,7 @@
     const doc = previewFrame.contentDocument;
     const scroll = doc?.scrollingElement;
     if (!doc || !scroll) return;
-    if (writingWorkspace?.dataset.mode === "edit") return;
+    if (["edit", "preview"].includes(writingWorkspace?.dataset.mode)) return;
     const maxPv = scroll.scrollHeight - scroll.clientHeight;
     if (!(maxPv > 0)) return;
     // 编辑区的可滚行程以物理行程为准：底部留白正是让最后一行能继续滚到
@@ -949,6 +952,7 @@
 
   let previewSignature = '';
   const renderPreview = () => {
+    if (inlineEditor?.isActive()) return;
     if (!window.MinxiPreview?.document) return;
     const input = { body: body.value, title: title.value, description: description.value };
     const theme = document.documentElement.dataset.theme === 'light' ? 'light' : 'dark';
