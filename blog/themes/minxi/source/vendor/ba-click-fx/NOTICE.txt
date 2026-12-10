@@ -1,5 +1,6 @@
 ba-click-fx v1.3.15 by CialloKing, MIT License.
 Source: https://github.com/CialloKing/ba-click-fx
 npm package: ba-click-fx@1.3.15
-This is the unmodified npm distribution. See LICENSE.txt and
+The npm distribution is modified to cap rendering at about 60 Hz on
+high-refresh displays without changing animation duration. See LICENSE.txt and
 THIRD_PARTY_NOTICES.txt for attribution and bundled dependencies.

@@ -1056,6 +1056,22 @@ svg {
   gap: 65px;
   padding: 22px 0 65px;
 }
+/* 文章标题与正文共用一张阅读底卡；外观设置只调整背景，不改变文字透明度。 */
+.article-reading-card {
+  min-width: 0;
+  padding: 26px 30px 30px;
+  border: 1px solid var(--line);
+  border-radius: var(--card-radius, 9px);
+  background: var(--panel);
+  background: color-mix(in srgb, var(--panel) calc(var(--card-opacity, 1) * 100%), transparent);
+  -webkit-backdrop-filter: blur(var(--card-blur, 0px));
+  backdrop-filter: blur(var(--card-blur, 0px));
+}
+.article-reading-card .article-heading { padding-top: 0; }
+.article-reading-card .article-content > :last-child { margin-bottom: 0; }
+@media (max-width: 540px) {
+  .article-reading-card { padding: 18px 16px 22px; }
+}
 .article-heading {
   padding: 30px 0;
   border-bottom: 1px solid var(--line);

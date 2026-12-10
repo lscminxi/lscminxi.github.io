@@ -8213,6 +8213,17 @@ var Wc = class extends Lc {
 		this._invalidateCanvasBoundsScope(), this._syncCanvasTextureOwner(), this._hasVisibleEffects() && this._cancelSoftwareBloomRelease(), this._hasVisibleEffects() && this._cancelGpuFrameRelease(), !(this.destroyed || this.paused || this.animationFrame !== null) && (this.lastFrameTime = this.lastFrameTime ?? performance.now(), this.animationFrame = zc(this._onFrame));
 	}
 	_renderFrame(e) {
+        // Site integration: cap GPU redraws around 60 Hz on high-refresh
+        // displays; elapsed timestamps still drive the original animation.
+        if (!this.destroyed && !this.paused && !this.renderingFrame && Number.isFinite(e)) {
+            const interval = 1000 / 60;
+            if (!Number.isFinite(this._siteNextFrame) || e - this._siteNextFrame > 100) this._siteNextFrame = e;
+            if (e + 1 < this._siteNextFrame) {
+                this.animationFrame = zc(this._onFrame);
+                return;
+            }
+            this._siteNextFrame += interval;
+        }
 		let t = this._trailRenderDepth > 0 ? this.trailStrokes.map((e) => ({
 			stroke: e,
 			data: e.trailFrameData,

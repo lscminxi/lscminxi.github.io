@@ -1377,3 +1377,8 @@ html[data-card-custom="on"] .admin-body .taxonomy-chip {
 .writing-workspace { position: relative; }
 .writing-workspace .inline-add { display: none; }
 .writing-workspace[data-mode="preview"] .inline-add { display: block; position: absolute; z-index: 2; bottom: 12px; right: 20px; }
+
+/* 当前浏览器的前后台点击特效开关 */
+.admin-pointer-toggle { display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; color: var(--muted); font-size: 12px; }
+.admin-pointer-toggle input { accent-color: var(--accent); }
+@media (max-width: 820px) { .admin-topbar-inner { flex-wrap: wrap; } }
