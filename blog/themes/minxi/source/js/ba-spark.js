@@ -425,6 +425,9 @@
         }
 
         animationLoops(now) {
+            // The scheduled frame is now being consumed. If drawing fails, a
+            // subsequent pointer event can start a fresh frame instead of sticking.
+            this.frameId = 0;
             const hasWork =
                 this.waves.length > 0 ||
                 this.sparks.length > 0 ||
@@ -437,7 +440,7 @@
                 return;
             }
 
-            const deltaMs = Math.min(now - this.lastFrameTime, this.maxDeltaMs);
+            const deltaMs = Math.max(0, Math.min(now - this.lastFrameTime, this.maxDeltaMs));
             this.lastFrameTime = now;
             const baseScale = deltaMs / this.baseFrameMs;
             const trailFrameScale = baseScale * this.trailSpeed;

@@ -9,7 +9,8 @@ async function setup(reduced = false) {
   const motion = { matches: reduced, addEventListener(_name, fn) { this.change = fn; } };
   w.matchMedia = () => motion;
   const noop = () => {};
-  const context = new Proxy({ createLinearGradient: () => ({ addColorStop: noop }), createRadialGradient: () => ({ addColorStop: noop }) }, { get: (obj, prop) => obj[prop] || noop, set: (obj, prop, value) => { obj[prop] = value; return true; } });
+  let arcs = 0;
+  const context = new Proxy({ arc: (_x, _y, radius) => { assert(radius >= 0, 'Canvas cannot draw a negative radius'); arcs++; }, createLinearGradient: () => ({ addColorStop: noop }), createRadialGradient: () => ({ addColorStop: noop }) }, { get: (obj, prop) => obj[prop] || noop, set: (obj, prop, value) => { obj[prop] = value; return true; } });
   w.HTMLCanvasElement.prototype.getContext = () => context;
   let id = 0; const frames = new Map();
   w.requestAnimationFrame = fn => { frames.set(++id, fn); return id; };
@@ -21,7 +22,7 @@ async function setup(reduced = false) {
     Object.defineProperties(event, { isPrimary: { value: true }, pointerId: { value: 1 }, pointerType: { value: 'mouse' } });
     w.document.dispatchEvent(event);
   }
-  return { dom, w, motion, frames, fire };
+  return { dom, w, motion, frames, fire, arcCount: () => arcs };
 }
 
 test('BA canvas effects are default on, animate on demand and stop on disable', async () => {
@@ -42,13 +43,41 @@ test('BA canvas effects are default on, animate on demand and stop on disable', 
   dom.window.close();
 });
 
-test('BA effects respect reduced motion and preference changes across tabs', async () => {
+test('BA effects ignore reduced-motion preference but respect changes across tabs', async () => {
   const { dom, w, motion, frames, fire } = await setup(true);
-  fire('pointerdown'); assert.equal(w.document.querySelector('canvas'), null);
-  motion.matches = false; motion.change(); fire('pointerdown'); assert.equal(frames.size, 1);
-  motion.matches = true; motion.change(); assert.equal(frames.size, 0);
-  motion.matches = false; motion.change();
+  fire('pointerdown'); assert(w.document.querySelector('canvas')); assert.equal(frames.size, 1);
+  motion.matches = false;
   w.dispatchEvent(new w.StorageEvent('storage', { key: 'minxi.pointer-effects', newValue: 'off' }));
+  assert.equal(frames.size, 0);
   fire('pointerdown'); assert.equal(frames.size, 0); assert.equal(w.document.querySelector('input').checked, false);
+  dom.window.close();
+});
+
+test('a frame timestamp earlier than the pointer event never poisons later effects, including after wallpaper loads', async () => {
+  const { dom, w, frames, fire, arcCount } = await setup();
+  fire('pointerdown');
+  const [firstId, first] = frames.entries().next().value; frames.delete(firstId);
+  let timestamp = w.performance.now() - 10;
+  first(timestamp);
+  for (let i = 0; i < 100 && frames.size; i++) {
+    const [id, cb] = frames.entries().next().value; frames.delete(id); timestamp += 17; cb(timestamp);
+  }
+  assert.equal(frames.size, 0);
+  const before = arcCount(); assert(before > 0);
+  w.document.documentElement.dataset.wallpaper = 'on';
+  fire('pointerdown', 80, 90); assert.equal(frames.size, 1);
+  const [id, cb] = frames.entries().next().value; frames.delete(id); cb(w.performance.now() + 17);
+  assert(arcCount() > before, 'the renderer still draws after wallpaper is enabled');
+  dom.window.close();
+});
+
+test('pointer listeners still run when page widgets stop bubbling', async () => {
+  const { dom, w, frames } = await setup();
+  const button = w.document.createElement('button'); w.document.body.append(button);
+  button.addEventListener('pointerdown', e => e.stopPropagation());
+  const event = new w.MouseEvent('pointerdown', { bubbles: true, clientX: 50, clientY: 50 });
+  Object.defineProperties(event, { isPrimary: { value: true }, pointerId: { value: 1 }, pointerType: { value: 'mouse' } });
+  button.dispatchEvent(event);
+  assert.equal(frames.size, 1);
   dom.window.close();
 });

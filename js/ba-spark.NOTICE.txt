@@ -4,5 +4,5 @@ Revision: 1ed415397dbc83a8845fe5c46167f5e9b2a3ed13
 The upstream README credits https://github.com/DoomVoss/BASpark for the effect.
 Adaptations: expose the renderer without upstream global auto-initialization;
 run animation frames only when active; site integration uses pointer events,
-local preference and reduced-motion handling in pointer-effects.js.
+local preference handling in pointer-effects.js; clamp frame timing to avoid negative radii.
 The repository LICENSE is MIT; the upstream README badge mentions GPL-3.0.

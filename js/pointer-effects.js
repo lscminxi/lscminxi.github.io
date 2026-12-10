@@ -4,11 +4,10 @@
   let enabled = true;
   try { enabled = localStorage.getItem(key) !== 'off'; } catch {}
   const checkbox = document.querySelector('#pointer-effects-enabled');
-  const motion = window.matchMedia?.('(prefers-reduced-motion: reduce)');
   let spark = null;
   let canvas = null;
   let pointerId = null;
-  const permitted = () => enabled && !motion?.matches;
+  const permitted = () => enabled;
   function clear() {
     pointerId = null;
     if (!spark) return;
@@ -53,7 +52,7 @@
     instance.lastPos = { x: event.clientX, y: event.clientY };
     instance.createEffects(event.clientX, event.clientY);
     wake(instance);
-  }, { passive: true });
+  }, { passive: true, capture: true });
   document.addEventListener('pointermove', (event) => {
     if (!permitted() || !spark || !spark.isDown || event.pointerId !== pointerId) return;
     const p = { x: event.clientX, y: event.clientY }, prev = spark.lastPos;
@@ -68,12 +67,11 @@
         rot: Math.random() * Math.PI * 2, rs: 0.16, s: 9 * spark.scale, a: 0.7, f: 0.95, fromClick: false });
     }
     spark.lastPos = p; wake(spark);
-  }, { passive: true });
+  }, { passive: true, capture: true });
   function release(event) { if (spark && event.pointerId === pointerId) { spark.isDown = false; pointerId = null; } }
-  document.addEventListener('pointerup', release, { passive: true });
-  document.addEventListener('pointercancel', release, { passive: true });
+  document.addEventListener('pointerup', release, { passive: true, capture: true });
+  document.addEventListener('pointercancel', release, { passive: true, capture: true });
   window.addEventListener('blur', () => { if (spark) spark.isDown = false; pointerId = null; });
-  motion?.addEventListener?.('change', () => { if (!permitted()) clear(); });
   window.addEventListener('storage', (event) => {
     if (event.key === key) { enabled = event.newValue !== 'off'; if (checkbox) checkbox.checked = enabled; if (!permitted()) clear(); }
   });
