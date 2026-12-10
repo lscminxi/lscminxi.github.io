@@ -1,4 +1,4 @@
-/* BA-Spark-Cursor integration. The original renderer and license are in ba-spark.js. */
+/* BASpark integration. The upstream renderer and license are in ba-spark.js. */
 (() => {
   const key = 'minxi.pointer-effects';
   let enabled = true;
@@ -13,9 +13,7 @@
     if (!spark) return;
     if (spark.frameId) cancelAnimationFrame(spark.frameId);
     spark.frameId = 0;
-    spark.isDown = false; spark.lastPos = null;
-    spark.waves.length = spark.sparks.length = spark.trail.length = 0;
-    spark.mainCtx.clearRect(0, 0, canvas.width, canvas.height);
+    spark.clearEffects();
   }
   function ensure() {
     if (spark) return spark;
@@ -59,7 +57,7 @@
     if (!prev || Math.hypot(p.x - prev.x, p.y - prev.y) <= 2) return;
     spark.trail.push({ x: p.x, y: p.y, life: 1 });
     if (spark.trail.length > spark.maxTrail) spark.trail.shift();
-    // Same triangle particles and motion as upstream's drag trail.
+    // Same triangle particles and motion as BASpark's drag trail.
     if (Math.random() < 0.3) {
       const a = Math.random() * Math.PI * 2, speed = spark.scale / 1.5;
       spark.sparks.push({ x: p.x + Math.cos(a) * 10 * spark.scale, y: p.y + Math.sin(a) * 10 * spark.scale,
