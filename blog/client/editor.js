@@ -273,6 +273,11 @@
   let latexPickerCategory = "all";
   let latexPickerActive = 0;
   let latexPickerResults = [];
+  // 扩展 KaTeX 命令集：保留手工维护的中文别名和插入行为。
+  for (const item of window.MinxiLatexCatalog || []) {
+    addLatexSymbol('misc', item.command, [item.command.replace(/^\\/, '')], { preview: item.preview });
+  }
+
   const latexRecentKey = "minxi:latex-recent";
   const readLatexRecent = () => {
     try {

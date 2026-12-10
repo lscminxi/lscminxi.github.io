@@ -2212,6 +2212,11 @@
     ["\\{", ["左花括号", "集合"], { glyph: "{" }], ["\\}", ["右花括号", "集合"], { glyph: "}" }],
   ]);
 
+  // 扩展 KaTeX 命令集：保留手工维护的中文别名和插入行为。
+  for (const item of window.MinxiLatexCatalog || []) {
+    addLatexSymbol('misc', item.command, [item.command.replace(/^\\/, '')], { preview: item.preview });
+  }
+
   const latexPicker = $("#latex-picker");
   const latexSearchInput = $("#latex-symbol-search");
   const latexGrid = $("#latex-symbol-grid");

@@ -1,3 +1,4 @@
+await import('./build-latex-catalog.mjs');
 import { build } from 'esbuild';
 import { cp, mkdir, copyFile } from 'node:fs/promises';
 import { createRequire } from 'node:module';
