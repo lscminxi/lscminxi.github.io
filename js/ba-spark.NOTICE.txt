@@ -1,9 +1,0 @@
-BASpark, Copyright (c) 2026 Doom, MIT License.
-Source: https://github.com/DoomVoss/BASpark/blob/41917bc5aedf16bda91d4b3c5981f9af0077a5c2/src/Web/index.html
-Revision: 41917bc5aedf16bda91d4b3c5981f9af0077a5c2
-Renderer extracted from src/Web/index.html. Adaptations: expose the renderer
-without the Windows/WebView host, accept a site-managed canvas, schedule
-animation frames on demand, and clamp frame timing to avoid negative radii.
-Browser pointer events and the local setting are wired in pointer-effects.js.
-The upstream README contains a non-commercial disclaimer as well as the MIT
-license; see the project README and accompanying LICENSE for details.
