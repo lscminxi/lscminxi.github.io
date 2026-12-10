@@ -54,6 +54,8 @@ function parseColor(value) {
   if (typeof value !== 'string') return '';
   const text = value.trim().toLowerCase();
   if (NAMED_COLORS[text]) return NAMED_COLORS[text];
+  const rgb = /^\[\s*(\d{1,3})\s*,\s*(\d{1,3})\s*,\s*(\d{1,3})\s*\]$/.exec(text);
+  if (rgb && rgb.slice(1).every((value) => Number(value) <= 255)) return '#' + rgb.slice(1).map((value) => Number(value).toString(16).padStart(2, '0')).join('');
   if (/^#[0-9a-f]{3}$/.test(text) || /^#[0-9a-f]{6}$/.test(text)) return text;
   return '';
 }
@@ -63,6 +65,9 @@ function parseColor(value) {
 const FUNCTIONS = {
   sin: Math.sin, cos: Math.cos, tan: Math.tan,
   asin: Math.asin, acos: Math.acos, atan: Math.atan,
+  sinh: Math.sinh, cosh: Math.cosh, tanh: Math.tanh,
+  asinh: Math.asinh, acosh: Math.acosh, atanh: Math.atanh,
+  sec: (x) => 1 / Math.cos(x), csc: (x) => 1 / Math.sin(x), cot: (x) => 1 / Math.tan(x),
   sqrt: Math.sqrt, abs: Math.abs, exp: Math.exp,
   ln: Math.log, log: Math.log10, log10: Math.log10,
   floor: Math.floor, ceil: Math.ceil, round: Math.round,
@@ -725,7 +730,7 @@ function parseGraphSpec(source) {
     const weight = hasExplicitWeight ? explicitWeight : (Number.isFinite(numericLabel) ? numericLabel : 1);
     spec.edges.push({
       from, to,
-      directed: spec.directed && arrow,
+      directed: arrow && (spec.directed || options.sectionArrow === true),
       color: parseColor(options.color) || '',
       label: rawLabel || (hasExplicitWeight ? String(explicitWeight) : ''),
       // 有名称又写了边权时，图上的标注同时显示名称与边权，别把权重藏掉。
@@ -739,8 +744,17 @@ function parseGraphSpec(source) {
       dash: truthy(options.dash, false),
     });
   };
+  let section = '';
   for (const rawLine of String(source).split('\n')) {
-    const line = rawLine.trim();
+    let line = rawLine.trim();
+    if (/^(?:node|edge)\s*[:：]\s*$/i.test(line)) { section = line.split(/[:：]/)[0].toLowerCase(); continue; }
+    const isDirective = /^(?:title|algo|algorithm|算法|directed|type|有向|node|edge)\s*[:：]/i.test(line);
+    if (section === 'node' && !isDirective) line = 'node: ' + line;
+    const sectionEdge = section === 'edge' && !isDirective;
+    if (sectionEdge) {
+      const weighted = /^(.*?)\s+(-?(?:\d+\.?\d*|\.\d+))\s*$/.exec(line);
+      line = 'edge: ' + (weighted ? weighted[1] + ' ; weight=' + weighted[2] : line);
+    }
     if (!line || line.startsWith('#') || line.startsWith('//')) continue;
     let match;
     if ((match = /^title\s*[:：]\s*(.+)$/i.exec(line))) { spec.title = labelText(match[1]); continue; }
@@ -774,6 +788,7 @@ function parseGraphSpec(source) {
     }
     if ((match = /^(?:edge|边)\s*[:：]\s*(.+)$/i.exec(line))) {
       const [body, options] = splitOptions(match[1]);
+      if (sectionEdge) options.sectionArrow = true;
       const weighted = parseInlineWeightedEdge(body);
       if (weighted) {
         addEdge(weighted.from, weighted.to, weighted.arrow, options, weighted.weight);
@@ -1167,7 +1182,7 @@ function renderGraphSvg(spec) {
 
 /* ---------------- Marked 扩展：```plot / ```graph 围栏 ---------------- */
 
-const FENCE_OPEN = /^```(plot|graph)[ \t]*(?:\n|$)/;
+const FENCE_OPEN = /^```(plot|graph|grap)[ \t]*(?:\n|$)/;
 const FENCE_CLOSE = /^```[ \t]*$/;
 
 function makeExtension(kind) {
@@ -1181,7 +1196,7 @@ function makeExtension(kind) {
     },
     tokenizer(src) {
       const open = FENCE_OPEN.exec(src);
-      if (!open || open[1] !== kind) return undefined;
+      if (!open || (open[1] !== kind && !(kind === 'graph' && open[1] === 'grap'))) return undefined;
       const lines = src.slice(open[0].length).split('\n');
       let consumed = open[0].length;
       const body = [];
@@ -1223,7 +1238,7 @@ function convertPlotFences(markdown) {
     const line = lines[index];
     const trimmed = line.trim();
     if (!fenceChar) {
-      const open = /^```(plot|graph)[ \t]*$/.exec(trimmed);
+      const open = /^```(plot|graph|grap)[ \t]*$/.exec(trimmed);
       if (open) {
         // 向后找结束围栏
         const body = [];

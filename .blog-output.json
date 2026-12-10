@@ -206,6 +206,7 @@
   "js/editor.js",
   "js/main.js",
   "js/plot.js",
+  "js/pointer-effects.js",
   "js/solution-format.js",
   "js/theme.js",
   "js/wallpaper.js",

@@ -986,3 +986,20 @@ test('editor preview graph nodes drag locally and save reports all source positi
     assert.match(readout.textContent, /拖动平移/, '退出后恢复默认提示');
   } finally { page.window.close(); }
 });
+
+test('section graph syntax and grap fences work with existing syntax', () => {
+  const spec = plots.parseGraphSpec('title: 测试\nNode:\nA ;\nB ;\nEdge:\nA -> B 5\nB -- C\nalgo: mst');
+  assert.equal(spec.nodes.size, 3);
+  assert.equal(spec.edges[0].weight, 5);
+  assert.equal(spec.edges[0].directed, true);
+  assert.equal(spec.edges[1].directed, false);
+  assert.equal(spec.algorithm, 'mst');
+  assert.match(plots.convertPlotFences('```grap\nNode:\nA ;\n```'), /md-graph/);
+});
+
+test('plot supports RGB triples and additional trigonometric functions', () => {
+  const spec = plots.parsePlotSpec('f=abs(x)+3 ; color=[12,34,56]\nf=sinh(x)+sec(x)');
+  assert.equal(spec.functions.length, 2);
+  assert.equal(spec.functions[0].color, '#0c2238');
+  assert.equal(spec.functions[1].fn(0), 1);
+});

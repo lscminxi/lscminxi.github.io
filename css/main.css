@@ -7,7 +7,7 @@
   --text: #e6eaf0;
   --muted: #919ba9;
   --dim: #8190a3;
-  --accent: #5ce0c4;
+  --accent: #f2a9d0;
   --purple: #b5a0ed;
   /* 函数图像专用：网格/坐标轴单独用色，避免和背景融在一起 */
   --plot-grid: #8293ab;
@@ -2871,7 +2871,7 @@ html[data-theme="light"] {
   --text: #1c2430;
   --muted: #5e6b7a;
   --dim: #657181;
-  --accent: #0f7a6a;
+  --accent: #b03671;
   --purple: #7a5ad4;
   /* 浅色下网格同样要比面板边框更深，坐标轴用近正文色 */
   --plot-grid: #7f96b1;
@@ -4961,3 +4961,11 @@ html {
   background: var(--control-accent-bg);
   color: var(--text);
 }
+
+/* 点击与拖动效果始终位于界面之上且不拦截交互。 */
+.minxi-pointer-spark { position: fixed; left: var(--x); top: var(--y); width: 22px; height: 22px; border: 2px solid #8fe8ff; border-radius: 50%; z-index: 9999; pointer-events: none; box-shadow: 0 0 10px #7be8ff; animation: minxi-spark .55s ease-out forwards; }
+.minxi-pointer-spark::after { content: "✦"; position: absolute; inset: 0; text-align: center; color: #fff; font-size: 13px; }
+@keyframes minxi-spark { from { transform: translate(-50%, -50%) scale(.3); opacity: 1; } to { transform: translate(-50%, -50%) scale(1.8); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .minxi-pointer-spark { display: none; } }
+.wallpaper-effect-toggle { display: flex; align-items: center; gap: 8px; margin: 14px 0; color: var(--text); font-size: 12px; }
+.wallpaper-effect-toggle input { accent-color: var(--accent); }

@@ -62,7 +62,7 @@ function renderLook() {
   }
   const enabled = document.querySelector('#look-accent-enabled'), color = document.querySelector('#look-accent');
   if (enabled) enabled.checked = Boolean(look.accentColor);
-  if (color) color.value = look.accentColor || '#5ce0c4';
+  if (color) color.value = look.accentColor || '#f2a9d0';
 }
 applyLook(readLook());
 

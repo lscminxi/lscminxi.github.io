@@ -2993,7 +2993,7 @@
     el.a.cardBlur.value = String(value.cardBlur);
     el.a.cardRadius.value = String(value.cardRadius);
     el.a.accentEnabled.checked = Boolean(value.accentColor);
-    el.a.accentColor.value = value.accentColor || "#5ce0c4";
+    el.a.accentColor.value = value.accentColor || "#f2a9d0";
     wallpaperDraft = value.wallpapers.map((item) => ({ ...item }));
     appearancePreviewFailures.avatar = false;
     appearancePreviewFailures.favicon = false;
@@ -3411,7 +3411,7 @@
     sample.style.background = `rgba(18, 24, 32, ${(100 - draft.cardTransparency) / 100})`;
     sample.style.backdropFilter = `blur(${draft.cardBlur}px)`;
     sample.style.borderRadius = `${draft.cardRadius}px`;
-    sample.style.setProperty("--accent", draft.accentColor || "#5ce0c4");
+    sample.style.setProperty("--accent", draft.accentColor || "#f2a9d0");
 
     const safe = (value) => (api.isSafeImageUrl(value) ? value : "");
     // 预览的壁纸优先级：列表里点选的那张 > 「页面壁纸」字段。
