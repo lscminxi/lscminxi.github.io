@@ -35,7 +35,7 @@
   <script src="/js/wallpaper.js?v=wallpaper-pink-1"></script>
   <link rel="icon" type="image/png" href="https://cdn.luogu.com.cn/upload/usericon/1549479.png">
   <link rel="apple-touch-icon" href="https://cdn.luogu.com.cn/upload/usericon/1549479.png">
-  <link rel="stylesheet" href="/css/main.css?v=inline-editor-1">
+  <link rel="stylesheet" href="/css/main.css?v=parameter-range-1">
   <link rel="stylesheet" href="/vendor/katex/katex.min.css">
   <style>
     :root {
@@ -44,10 +44,10 @@
       --wallpaper-blur: 0px;
     }
   </style>
-  <script src="/js/pointer-effects.js?v=1" defer></script>
+  <script src="/js/ba-spark.js?v=1" defer></script><script src="/js/pointer-effects.js?v=ba-1" defer></script>
   <script src="/js/main.js?v=header-sticky-1" defer></script>
   <script src="/js/auth.js?v=auth-1" defer></script>
-  <script src="/js/plot.js?v=graph-parameters-1" defer></script>
+  <script src="/js/plot.js?v=parameter-range-1" defer></script>
 <meta name="generator" content="Hexo 8.1.2"></head>
 <body>
   <a class="skip-link" href="#main">跳到正文</a>
@@ -110,14 +110,14 @@
       <ul>
         <li>公式：行内 <code>$a_i^2$</code>；独立公式用 <code>$$</code> 单独成行。正文区按 <kbd>Shift</kbd>+<kbd>↑</kbd> 可搜索并插入 LaTeX 符号。</li>
         <li>折叠框：<code>:::info[标题]</code> 、<code>:::success[标题]</code>、<code>:::warning[标题]</code> 或 <code>:::error[标题]</code>，用 <code>:::</code> 结束。</li>
-        <li>函数图与关系图：用 <code>```plot</code> 或 <code>```graph</code> 代码块编写，每行一条指令。函数中的 a、b、c 会生成范围为 -10 到 10 的参数滑块，仅改变当前浏览器中的图像。</li>
+        <li>函数图与关系图：用 <code>```plot</code> 或 <code>```graph</code> 代码块编写，每行一条指令。函数中的 a、b、c 会生成参数滑块，默认范围 -10 到 10、步长 0.1；可写 <code>f=ax ; a=[-2,3]</code> 设置区间，步长为区间长度的 1/1000。同一张图内同名参数共用滑块，重复设置时以后一次有效区间为准；初始值会限制到区间内。参数仅改变当前浏览器中的图像。</li>
       </ul>
 
       <h4>函数图 ```plot：画曲线、点与线段</h4>
       <pre><code>```plot
 title: 抛物线与直线
 f: x^2 - 2x + 1 ; color=red ; width=3
-f=ax+b ; color=[30,140,220]
+f=ax+b ; a=[-2,3] ; b=[-1,1] ; color=[30,140,220]
 points: (1, 0), (3, 2) ; connect=true ; color=blue ; size=5
 line: (-2, 4), (4, -2) ; color=purple
 x: -3, 5
@@ -180,7 +180,7 @@ edge: A -[4]- C
   </div>
 </section>
 
-<script src="/admin/preview.js?v=inline-editor-1" defer></script>
+<script src="/admin/preview.js?v=parameter-range-1" defer></script>
 <script src="/js/latex-catalog.js?v=1" defer></script>
 <script src="/js/editor.js?v=inline-editor-1" defer></script>
 

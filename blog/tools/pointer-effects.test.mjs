@@ -3,16 +3,52 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { JSDOM } from 'jsdom';
 
-test('pointer effects default on, are local, and honor the toggle', async () => {
+async function setup(reduced = false) {
   const dom = new JSDOM('<input id="pointer-effects-enabled" type="checkbox">', { url: 'https://example.test', runScripts: 'outside-only' });
   const w = dom.window;
+  const motion = { matches: reduced, addEventListener(_name, fn) { this.change = fn; } };
+  w.matchMedia = () => motion;
+  const noop = () => {};
+  const context = new Proxy({ createLinearGradient: () => ({ addColorStop: noop }), createRadialGradient: () => ({ addColorStop: noop }) }, { get: (obj, prop) => obj[prop] || noop, set: (obj, prop, value) => { obj[prop] = value; return true; } });
+  w.HTMLCanvasElement.prototype.getContext = () => context;
+  let id = 0; const frames = new Map();
+  w.requestAnimationFrame = fn => { frames.set(++id, fn); return id; };
+  w.cancelAnimationFrame = key => frames.delete(key);
+  w.eval(await readFile('themes/minxi/source/js/ba-spark.js', 'utf8'));
   w.eval(await readFile('themes/minxi/source/js/pointer-effects.js', 'utf8'));
-  const toggle = w.document.querySelector('input');
-  assert(toggle.checked);
-  function fire() { const event = new w.MouseEvent('pointerdown', { bubbles: true, clientX: 30, clientY: 40 }); Object.defineProperty(event, 'isPrimary', { value: true }); w.document.dispatchEvent(event); }
-  fire(); assert.equal(w.document.querySelectorAll('.minxi-pointer-spark').length, 1);
-  toggle.checked = false; toggle.dispatchEvent(new w.Event('change')); fire();
-  assert.equal(w.localStorage.getItem('minxi.pointer-effects'), 'off');
-  assert.equal(w.document.querySelectorAll('.minxi-pointer-spark').length, 1);
+  function fire(type, x = 30, y = 40) {
+    const event = new w.MouseEvent(type, { bubbles: true, clientX: x, clientY: y, button: 0 });
+    Object.defineProperties(event, { isPrimary: { value: true }, pointerId: { value: 1 }, pointerType: { value: 'mouse' } });
+    w.document.dispatchEvent(event);
+  }
+  return { dom, w, motion, frames, fire };
+}
+
+test('BA canvas effects are default on, animate on demand and stop on disable', async () => {
+  const { dom, w, frames, fire } = await setup();
+  const toggle = w.document.querySelector('input'); assert(toggle.checked);
+  assert.equal(frames.size, 0); fire('pointerdown');
+  assert(w.document.querySelector('#minxi-ba-spark')); assert.equal(frames.size, 1);
+  fire('pointermove', 100, 90); fire('pointerup');
+  let timestamp = w.performance.now();
+  for (let i = 0; i < 200 && frames.size; i++) {
+    const [id, cb] = frames.entries().next().value; frames.delete(id); timestamp += 17; cb(timestamp);
+  }
+  assert.equal(frames.size, 0, 'animation stops when all particles expire');
+  fire('pointerdown'); assert.equal(frames.size, 1);
+  toggle.checked = false; toggle.dispatchEvent(new w.Event('change'));
+  assert.equal(w.localStorage.getItem('minxi.pointer-effects'), 'off'); assert.equal(frames.size, 0);
+  fire('pointerdown'); assert.equal(frames.size, 0);
+  dom.window.close();
+});
+
+test('BA effects respect reduced motion and preference changes across tabs', async () => {
+  const { dom, w, motion, frames, fire } = await setup(true);
+  fire('pointerdown'); assert.equal(w.document.querySelector('canvas'), null);
+  motion.matches = false; motion.change(); fire('pointerdown'); assert.equal(frames.size, 1);
+  motion.matches = true; motion.change(); assert.equal(frames.size, 0);
+  motion.matches = false; motion.change();
+  w.dispatchEvent(new w.StorageEvent('storage', { key: 'minxi.pointer-effects', newValue: 'off' }));
+  fire('pointerdown'); assert.equal(frames.size, 0); assert.equal(w.document.querySelector('input').checked, false);
   dom.window.close();
 });

@@ -1032,3 +1032,33 @@ test('parameter sliders redraw the plotted curve without changing the source', a
     assert.equal(slider.closest('label').querySelector('output').textContent, '2');
   } finally { page.window.close(); }
 });
+
+test('parameter intervals use one-thousandth of their width and initialize inside the range', () => {
+  const spec = plots.parsePlotSpec('f=ax+b ; a=[-2,3] ; b=[2,4] ; color=red');
+  assert.deepEqual(spec.parameterRanges.a, { min: -2, max: 3, step: 0.005 });
+  assert.deepEqual(spec.parameterRanges.b, { min: 2, max: 4, step: 0.002 });
+  assert.deepEqual(spec.parameters, { a: 1, b: 2 });
+  assert.equal(spec.functions[0].fn(2), 4);
+  const other = plots.parsePlotSpec('a=[.1, .3]\nf=ax ; a=[-1e-3,2e-3]');
+  assert.deepEqual(other.parameterRanges.a, { min: -0.001, max: 0.002, step: 0.000003 });
+  assert.equal(other.parameters.a, 0.002);
+  for (const invalid of ['[3,2]', '[1,1]', '[NaN,2]', '[1, Infinity]', '[1,2]junk', '[1e308,-1e308]']) {
+    assert.equal(plots.parsePlotSpec(`f=ax ; a=${invalid}`).parameterRanges.a, undefined, invalid);
+  }
+  assert.deepEqual(plots.parsePlotSpec('f=ax').parameters, { a: 1 });
+});
+
+test('parameter slider reflects configured interval and updates curve precisely', async () => {
+  const page = await interactiveDom(render(`${FENCE}plot\nf=ax ; a=[-2,3]\n${FENCE}`));
+  try {
+    const fig = page.window.document.querySelector('.md-plot');
+    const slider = fig.querySelector('input[aria-label="参数 a"]');
+    assert.equal(slider.min, '-2'); assert.equal(slider.max, '3'); assert.equal(slider.step, '0.005');
+    assert.equal(slider.value, '1');
+    const before = fig.querySelector('.plot-stage').innerHTML;
+    slider.value = '1.005'; slider.dispatchEvent(new page.window.Event('input', { bubbles: true }));
+    await waitFrame();
+    assert.equal(fig.querySelector('output').textContent, '1.005');
+    assert.notEqual(fig.querySelector('.plot-stage').innerHTML, before);
+  } finally { page.window.close(); }
+});

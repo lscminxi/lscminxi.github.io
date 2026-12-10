@@ -214,6 +214,15 @@ const finitePair = (text) => {
   const a = Number(match[1]); const b = Number(match[2]);
   return a < b ? [a, b] : null;
 };
+// Parameter ranges are strict numeric pairs, not arbitrary expressions.
+const parameterRange = (text) => {
+  const n = '[+-]?(?:\\d+(?:\\.\\d*)?|\\.\\d+)(?:[eE][+-]?\\d+)?';
+  const match = new RegExp('^\\s*\\[\\s*(' + n + ')\\s*,\\s*(' + n + ')\\s*\\]\\s*$').exec(String(text));
+  if (!match) return null;
+  const min = Number(match[1]), max = Number(match[2]);
+  const step = (max - min) / 1000;
+  return Number.isFinite(min) && Number.isFinite(max) && max > min && Number.isFinite(step) && step > 0 ? { min, max, step } : null;
+};
 const parsePoints = (text) => {
   const points = [];
   for (const match of String(text).matchAll(/\(\s*(-?\d+\.?\d*)\s*,\s*(-?\d+\.?\d*)\s*\)/g)) {
@@ -236,12 +245,17 @@ const PLOT_PAD = { left: 50, right: 16, top: 16, bottom: 38 };
 function parsePlotSpec(source) {
   const spec = {
     functions: [], pointSets: [], xRange: [-10, 10], yRange: null,
-    grid: true, coords: true, intersections: true, interactive: true, title: '', parameters: {},
+    grid: true, coords: true, intersections: true, interactive: true, title: '', parameters: {}, parameterRanges: {},
   };
   for (const rawLine of String(source).split('\n')) {
     const line = rawLine.trim();
     if (!line || line.startsWith('#') || line.startsWith('//')) continue;
     let match;
+    if ((match = /^([abc])\s*=\s*(.+)$/i.exec(line))) {
+      const range = parameterRange(match[2]);
+      if (range) spec.parameterRanges[match[1].toLowerCase()] = range;
+      continue;
+    }
     if ((match = /^title\s*[:：]\s*(.+)$/i.exec(line))) { spec.title = labelText(match[1]); continue; }
     if ((match = /^(?:algo|algorithm|算法)\s*[:：]\s*(.+)$/i.exec(line))) { spec.algorithm = parseGraphAlgorithm(match[1]); continue; }
     if ((match = /^grid\s*[:：]\s*(.+)$/i.exec(line))) { spec.grid = truthy(match[1], true); continue; }
@@ -281,8 +295,13 @@ function parsePlotSpec(source) {
     if ((match = /^(?:f(?:\(x\))?|y)\s*[:=：]\s*(.+)$/i.exec(line))) {
       const [expr, options] = splitOptions(match[1]);
       try {
+        const fn = compileExpression(expr, spec.parameters);
+        for (const name of ['a', 'b', 'c']) {
+          const range = parameterRange(options[name]);
+          if (range) spec.parameterRanges[name] = range;
+        }
         spec.functions.push({
-          fn: compileExpression(expr, spec.parameters),
+          fn,
           expr,
           color: parseColor(options.color) || '',
           label: '',
@@ -300,6 +319,13 @@ function parsePlotSpec(source) {
         if (spec.functions.length >= 8) break;
       } catch { /* 忽略 */ }
     }
+  }
+  for (const name of Object.keys(spec.parameters)) {
+    const range = spec.parameterRanges[name];
+    if (!range) continue;
+    const initial = Math.max(range.min, Math.min(range.max, spec.parameters[name]));
+    const steps = Math.max(0, Math.min(1000, Math.round((initial - range.min) / range.step)));
+    spec.parameters[name] = steps === 0 ? range.min : steps === 1000 ? range.max : Number((range.min + steps * range.step).toPrecision(15));
   }
   spec.functions.forEach((item, index) => { item.color = item.color || PALETTE[index % PALETTE.length]; });
   spec.pointSets.forEach((item, index) => { item.color = item.color || PALETTE[(spec.functions.length + index) % PALETTE.length]; });

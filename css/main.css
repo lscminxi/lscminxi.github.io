@@ -4963,10 +4963,7 @@ html {
 }
 
 /* 点击与拖动效果始终位于界面之上且不拦截交互。 */
-.minxi-pointer-spark { position: fixed; left: var(--x); top: var(--y); width: 22px; height: 22px; border: 2px solid #8fe8ff; border-radius: 50%; z-index: 9999; pointer-events: none; box-shadow: 0 0 10px #7be8ff; animation: minxi-spark .55s ease-out forwards; }
-.minxi-pointer-spark::after { content: "✦"; position: absolute; inset: 0; text-align: center; color: #fff; font-size: 13px; }
-@keyframes minxi-spark { from { transform: translate(-50%, -50%) scale(.3); opacity: 1; } to { transform: translate(-50%, -50%) scale(1.8); opacity: 0; } }
-@media (prefers-reduced-motion: reduce) { .minxi-pointer-spark { display: none; } }
+#minxi-ba-spark { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 9999; }
 .wallpaper-effect-toggle { display: flex; align-items: center; gap: 8px; margin: 14px 0; color: var(--text); font-size: 12px; }
 .wallpaper-effect-toggle input { accent-color: var(--accent); }
 

@@ -302,7 +302,8 @@ function initPlot(figure) {
       const title = figure.ownerDocument.createElement('span');
       title.textContent = name;
       const input = figure.ownerDocument.createElement('input');
-      input.type = 'range'; input.min = '-10'; input.max = '10'; input.step = '0.1';
+      const range = spec.parameterRanges[name] || { min: -10, max: 10, step: 0.1 };
+      input.type = 'range'; input.min = String(range.min); input.max = String(range.max); input.step = String(range.step);
       input.value = String(spec.parameters[name]);
       input.setAttribute('aria-label', `参数 ${name}`);
       const output = figure.ownerDocument.createElement('output');
