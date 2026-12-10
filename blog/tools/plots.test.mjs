@@ -1003,3 +1003,32 @@ test('plot supports RGB triples and additional trigonometric functions', () => {
   assert.equal(spec.functions[0].color, '#0c2238');
   assert.equal(spec.functions[1].fn(0), 1);
 });
+
+test('parameterized formulas use shared, independent a b c values and implicit multiplication', () => {
+  const spec = plots.parsePlotSpec('f=ax+b\nf=a*x+c');
+  assert.equal(spec.functions.length, 2);
+  assert.deepEqual(spec.parameters, { a: 1, b: 0, c: 0 });
+  assert.equal(spec.functions[0].fn(2), 2);
+  spec.parameters.a = 3; spec.parameters.b = -1;
+  assert.equal(spec.functions[0].fn(2), 5);
+  assert.equal(spec.functions[1].fn(2), 6);
+  assert.equal(plots.parsePlotSpec('f=ax+b').functions[0].fn(2), 2);
+});
+
+test('parameter sliders redraw the plotted curve without changing the source', async () => {
+  const page = await interactiveDom(render(`${FENCE}plot\nf=ax+b\n${FENCE}`));
+  try {
+    const fig = page.window.document.querySelector('.md-plot');
+    const source = fig.dataset.plotSource;
+    const slider = fig.querySelector('input[aria-label="参数 a"]');
+    assert(slider);
+    assert(fig.querySelector('input[aria-label="参数 b"]'));
+    const stage = fig.querySelector('.plot-stage');
+    const before = stage.innerHTML;
+    slider.value = '2'; slider.dispatchEvent(new page.window.Event('input', { bubbles: true }));
+    await waitFrame();
+    assert.notEqual(stage.innerHTML, before);
+    assert.equal(fig.dataset.plotSource, source);
+    assert.equal(slider.closest('label').querySelector('output').textContent, '2');
+  } finally { page.window.close(); }
+});

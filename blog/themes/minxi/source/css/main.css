@@ -4969,3 +4969,8 @@ html {
 @media (prefers-reduced-motion: reduce) { .minxi-pointer-spark { display: none; } }
 .wallpaper-effect-toggle { display: flex; align-items: center; gap: 8px; margin: 14px 0; color: var(--text); font-size: 12px; }
 .wallpaper-effect-toggle input { accent-color: var(--accent); }
+
+.article-content .plot-parameters { display: flex; flex-wrap: wrap; gap: 8px 18px; padding: 8px 12px; color: var(--text); }
+.article-content .plot-parameters label { display: flex; align-items: center; gap: 8px; font-size: 12px; }
+.article-content .plot-parameters input { width: 120px; accent-color: var(--accent); }
+.article-content .plot-parameters output { min-width: 32px; font-family: var(--mono); color: var(--accent); }

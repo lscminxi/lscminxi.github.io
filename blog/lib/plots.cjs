@@ -86,14 +86,19 @@ function tokenizeExpression(source) {
     const number = /^(?:\d+\.?\d*(?:[eE][+-]?\d+)?|\.\d+(?:[eE][+-]?\d+)?)/.exec(source.slice(i));
     if (number) { tokens.push({ type: 'num', value: Number(number[0]) }); i += number[0].length; continue; }
     const ident = /^[A-Za-z]+/.exec(source.slice(i));
-    if (ident) { tokens.push({ type: 'ident', value: ident[0].toLowerCase() }); i += ident[0].length; continue; }
+    if (ident) {
+      const name = ident[0].toLowerCase();
+      if (/^[xabc]+$/.test(name) && name.length > 1) for (const value of name) tokens.push({ type: 'ident', value });
+      else tokens.push({ type: 'ident', value: name });
+      i += ident[0].length; continue;
+    }
     throw new Error(`表达式里有不支持的字符：${ch}`);
   }
   return tokens;
 }
 
 /** 把表达式编译成 (x) => y；语法或名字不合法时抛错，调用方忽略该行即可。 */
-function compileExpression(source) {
+function compileExpression(source, parameters = {}) {
   if (typeof source !== 'string' || !source.trim() || source.length > MAX_EXPR_LENGTH) {
     throw new Error('表达式为空或过长');
   }
@@ -159,6 +164,10 @@ function compileExpression(source) {
     }
     if (token.type === 'ident') {
       if (token.value === 'x') return (x) => x;
+      if (/^[abc]$/.test(token.value)) {
+        if (!Object.hasOwn(parameters, token.value)) parameters[token.value] = token.value === 'a' ? 1 : 0;
+        return () => parameters[token.value];
+      }
       if (Object.hasOwn(CONSTANTS, token.value)) return () => CONSTANTS[token.value];
       if (Object.hasOwn(FUNCTIONS, token.value)) {
         if (!next() || tokens[pos - 1].type !== '(') throw new Error(`函数 ${token.value} 后面需要括号`);
@@ -227,7 +236,7 @@ const PLOT_PAD = { left: 50, right: 16, top: 16, bottom: 38 };
 function parsePlotSpec(source) {
   const spec = {
     functions: [], pointSets: [], xRange: [-10, 10], yRange: null,
-    grid: true, coords: true, intersections: true, interactive: true, title: '',
+    grid: true, coords: true, intersections: true, interactive: true, title: '', parameters: {},
   };
   for (const rawLine of String(source).split('\n')) {
     const line = rawLine.trim();
@@ -273,7 +282,7 @@ function parsePlotSpec(source) {
       const [expr, options] = splitOptions(match[1]);
       try {
         spec.functions.push({
-          fn: compileExpression(expr),
+          fn: compileExpression(expr, spec.parameters),
           expr,
           color: parseColor(options.color) || '',
           label: '',
@@ -287,7 +296,7 @@ function parsePlotSpec(source) {
     // 不认识的行当作函数表达式试一次（允许直接写 `x^2+1` 一行一个函数）
     if (!line.includes(':') && !line.includes('：')) {
       try {
-        spec.functions.push({ fn: compileExpression(line), expr: line, color: '', label: '', width: 2.5, dash: false });
+        spec.functions.push({ fn: compileExpression(line, spec.parameters), expr: line, color: '', label: '', width: 2.5, dash: false });
         if (spec.functions.length >= 8) break;
       } catch { /* 忽略 */ }
     }

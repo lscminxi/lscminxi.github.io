@@ -39,7 +39,7 @@
   <script src="<%- url_for('/js/wallpaper.js') %>?v=wallpaper-pink-1"></script>
   <link rel="icon"<% if (appearance.faviconType) { %> type="<%= appearance.faviconType %>"<% } %> href="<%= url_for(appearance.favicon) %>">
   <% if (appearance.faviconType === 'image/png') { %><link rel="apple-touch-icon" href="<%= url_for(appearance.favicon) %>">
-  <% } %><link rel="stylesheet" href="<%- url_for('/css/main.css') %>?v=<%= is_home() ? 'pink-effects-1' : 'pink-effects-1' %>">
+  <% } %><link rel="stylesheet" href="<%- url_for('/css/main.css') %>?v=<%= is_home() ? 'plot-parameters-1' : 'plot-parameters-1' %>">
   <link rel="stylesheet" href="<%- url_for('/vendor/katex/katex.min.css') %>">
   <% if (appearance.hasWallpaper) { %><style>
     :root {
@@ -51,7 +51,7 @@
   <% } %><script src="<%- url_for('/js/pointer-effects.js') %>?v=1" defer></script>
   <script src="<%- url_for('/js/main.js') %>?v=header-sticky-1" defer></script>
   <script src="<%- url_for('/js/auth.js') %>?v=auth-1" defer></script>
-  <script src="<%- url_for('/js/plot.js') %>?v=graph-sync-3" defer></script>
+  <script src="<%- url_for('/js/plot.js') %>?v=graph-parameters-1" defer></script>
 </head>
 <body>
   <a class="skip-link" href="#main">跳到正文</a>
