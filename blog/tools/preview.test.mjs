@@ -1319,3 +1319,25 @@ test('preview hides an empty title and updates its visibility when the title cha
   dom.window.MinxiPreview.patch(doc, { body: '正文', title: '' });
   assert.equal(heading.textContent, ''); assert.equal(heading.hidden, true);
 });
+
+test('admin LaTeX picker searches combinatorics and lazily loads more results', async () => {
+  const editor = new JSDOM(await readFile('source/admin/index.html', 'utf8'), { url: 'https://preview.example/admin/', runScripts: 'outside-only' });
+  const w = editor.window;
+  try {
+    w.scrollTo = () => {}; w.fetch = () => { throw new Error('must not fetch'); };
+    w.eval(await readFile('source/admin/preview.js', 'utf8'));
+    w.eval(await readFile('themes/minxi/source/js/latex-catalog.js', 'utf8'));
+    w.eval(await readFile('source/admin/admin.js', 'utf8'));
+    w.document.querySelector('#insert-latex-symbol').click();
+    const grid = w.document.querySelector('#latex-symbol-grid');
+    assert.equal(grid.querySelectorAll('.latex-symbol-card').length, 48);
+    grid.dispatchEvent(new w.Event('scroll'));
+    assert.equal(grid.querySelectorAll('.latex-symbol-card').length, 96);
+    const search = w.document.querySelector('#latex-symbol-search');
+    search.value = '第二类斯特林数'; search.dispatchEvent(new w.Event('input', { bubbles: true }));
+    const names = [...grid.querySelectorAll('.latex-symbol-name')].map(el => el.textContent);
+    assert(names.includes('\\left\\{ {n \\atop k} \\right\\}'));
+    assert(names.includes('S(n,k)'));
+    assert.equal(grid.querySelectorAll('.katex-error').length, 0);
+  } finally { editor.window.close(); }
+});

@@ -2006,6 +2006,7 @@
   /* ---------------- 编辑区 LaTeX 符号搜索（Shift + ↑） ---------------- */
   const latexCategories = [
     ["structures", "结构"],
+    ["combinatorics", "组合数学"],
     ["greek", "希腊字母"],
     ["operators", "运算"],
     ["relations", "关系"],
@@ -2022,8 +2023,10 @@
     return insert.replace(/\[\]/g, "[n]").replace(/\{\}/g, () => `{${fillers[Math.min(used++, fillers.length - 1)]}}`);
   };
   const latexSymbols = [];
+  const latexCommands = new Set();
   const addLatexSymbol = (category, command, aliases, options = {}) => {
-    if (latexSymbols.some((symbol) => symbol.command === command)) return;
+    if (latexCommands.has(command)) return;
+    latexCommands.add(command);
     const insert = options.insert ?? command;
     let cursor = options.cursor;
     if (!cursor && options.cursorAfter) {
@@ -2039,6 +2042,9 @@
       category,
       command,
       aliases,
+      searchCommand: command.toLocaleLowerCase(),
+      searchBare: command.toLocaleLowerCase().replace(/^\\+/, ''),
+      searchAliases: aliases.map(alias => alias.toLocaleLowerCase()),
       insert,
       preview: options.preview ?? latexAutoPreview(insert),
       glyph: options.glyph || "",
@@ -2048,6 +2054,11 @@
   const addLatexGroup = (category, entries) => {
     entries.forEach(([command, aliases, options]) => addLatexSymbol(category, command, aliases, options || {}));
   };
+
+  // Shared curated combinatorics entries precede the generic symbol registry.
+  for (const item of window.MinxiLatexCatalog || []) {
+    if (item.category === 'combinatorics') addLatexSymbol(item.category, item.command, item.aliases || [], { insert: item.insert || item.command, preview: item.preview, cursorAfter: item.cursorAfter });
+  }
 
   addLatexGroup("structures", [
     ["\\frac{}{}", ["分数", "分式", "除", "分数线", "fraction"]],
@@ -2241,6 +2252,8 @@
   let latexPickerCategory = "all";
   let latexPickerActive = 0;
   let latexPickerResults = [];
+  let latexRenderedCount = 0;
+  const latexBatchSize = 48;
   const latexRecentKey = "minxi:latex-recent";
   const readLatexRecent = () => {
     try {
@@ -2269,9 +2282,9 @@
     return false;
   };
   const scoreLatexSymbol = (symbol, query) => {
-    const command = symbol.command.toLocaleLowerCase();
-    const bare = command.replace(/^\\+/, "");
-    const aliases = symbol.aliases.map((alias) => alias.toLocaleLowerCase());
+    const bare = symbol.searchBare;
+    const command = symbol.searchCommand;
+    const aliases = symbol.searchAliases;
     if (bare === query || command === query || command === `\\${query}`) return 0;
     if (bare.startsWith(query)) return 1;
     if (symbol.glyph === query || aliases.some((alias) => alias === query)) return 2;
@@ -2304,13 +2317,14 @@
   const setLatexPickerActive = (index, scroll = false) => {
     if (!latexPickerResults.length) return;
     latexPickerActive = Math.min(Math.max(index, 0), latexPickerResults.length - 1);
+    while (latexPickerActive >= latexRenderedCount && latexRenderedCount < latexPickerResults.length) appendLatexBatch();
     [...latexGrid.querySelectorAll("[data-latex-index]")].forEach((button) => {
       button.classList.toggle("active", Number(button.dataset.latexIndex) === latexPickerActive);
     });
     const symbol = latexPickerResults[latexPickerActive];
     latexCommandDetail.textContent = symbol.command;
     latexSymbolDetail.textContent = `${latexCategoryName(symbol.category)} · ${symbol.aliases.join(" · ")}`;
-    if (scroll) latexGrid.querySelector(`[data-latex-index="${latexPickerActive}"]`)?.scrollIntoView({ block: "nearest" });
+    if (scroll) latexGrid.querySelector(`[data-latex-index="${latexPickerActive}"]`)?.scrollIntoView?.({ block: "nearest" });
   };
   const renderLatexTabs = () => {
     const tabs = [{ id: "all", name: "全部" }];
@@ -2326,20 +2340,11 @@
       return button;
     }));
   };
-  const renderLatexResults = () => {
-    latexPickerResults = currentLatexResults();
-    latexPickerActive = 0;
-    renderLatexTabs();
-    if (!latexPickerResults.length) {
-      const empty = document.createElement("p");
-      empty.className = "latex-picker-empty";
-      empty.textContent = latexSearchInput.value.trim() ? "没有匹配的符号，换个命令或中文叫法试试。" : "还没有用过的符号，搜一个插入后会出现在这里。";
-      latexGrid.replaceChildren(empty);
-      latexCommandDetail.textContent = "没有匹配的符号";
-      latexSymbolDetail.textContent = "可搜 \\pm、正负、积分、分数等";
-      return;
-    }
-    const nodes = latexPickerResults.map((symbol, index) => {
+  const appendLatexBatch = () => {
+    if (latexRenderedCount >= latexPickerResults.length) return;
+    const end = Math.min(latexRenderedCount + latexBatchSize, latexPickerResults.length);
+    const nodes = latexPickerResults.slice(latexRenderedCount, end).map((symbol, offset) => {
+      const index = latexRenderedCount + offset;
       const button = document.createElement("button");
       button.type = "button";
       button.className = "latex-symbol-card";
@@ -2362,7 +2367,29 @@
       button.append(preview, command);
       return button;
     });
-    latexGrid.replaceChildren(...nodes);
+    latexGrid.append(...nodes);
+    latexRenderedCount = end;
+  };
+  latexGrid.addEventListener('scroll', () => {
+    if (latexGrid.scrollTop + latexGrid.clientHeight >= latexGrid.scrollHeight - 160) appendLatexBatch();
+  }, { passive: true });
+  const renderLatexResults = () => {
+    latexPickerResults = currentLatexResults();
+    latexPickerActive = 0;
+    latexRenderedCount = 0;
+    renderLatexTabs();
+    if (!latexPickerResults.length) {
+      const empty = document.createElement("p");
+      empty.className = "latex-picker-empty";
+      empty.textContent = latexSearchInput.value.trim() ? "没有匹配的符号，换个命令或中文叫法试试。" : "还没有用过的符号，搜一个插入后会出现在这里。";
+      latexGrid.replaceChildren(empty);
+      latexCommandDetail.textContent = "没有匹配的符号";
+      latexSymbolDetail.textContent = "可搜 \\pm、正负、积分、分数等";
+      return;
+    }
+    latexGrid.replaceChildren();
+    latexRenderedCount = 0;
+    appendLatexBatch();
     setLatexPickerActive(0);
   };
   const restoreLatexEditorFocus = (selection = latexPickerSelection) => {

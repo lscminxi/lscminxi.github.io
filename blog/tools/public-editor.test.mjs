@@ -164,8 +164,15 @@ test('all offline LaTeX picker symbols render and fraction templates include bot
     const w = dom.window, d = w.document;
     const body = d.querySelector('#public-f-body');
     d.querySelector('#public-insert-latex-symbol').click();
-    const cards = [...d.querySelectorAll('#public-latex-symbol-grid .latex-symbol-card')];
-    assert(cards.length > 100, 'all symbol categories are rendered');
+    const grid = d.querySelector('#public-latex-symbol-grid');
+    let cards = [...grid.querySelectorAll('.latex-symbol-card')];
+    assert.equal(cards.length, 48, 'initial render is limited to one batch');
+    for (let i = 0; i < 20; i++) {
+      const old = cards.length; grid.dispatchEvent(new w.Event('scroll'));
+      cards = [...grid.querySelectorAll('.latex-symbol-card')];
+      if (cards.length === old) break;
+    }
+    assert(cards.length > 400, 'scrolling loads the full searchable catalog');
     const failed = cards.filter(card => card.querySelector('.katex-error')).map(card => card.querySelector('.latex-symbol-name').textContent);
     assert.deepEqual(failed, [], `Invalid KaTeX previews: ${failed.join(', ')}`);
     for (const command of ['\\frac', '\\dfrac', '\\tfrac', '\\cfrac']) {
@@ -196,5 +203,46 @@ test('KaTeX catalog entries are searchable and insertable', async () => {
     assert(card && card.querySelector('.katex') && !card.querySelector('.katex-error'));
     card.click();
     assert.equal(d.querySelector('#public-f-body').value, '\\mathfrak{}');
+  } finally { dom.window.close(); }
+});
+
+test('combinatorics searches offer editable binomial and Stirling notation', async () => {
+  const dom = await editor(); const w = dom.window, d = w.document;
+  try {
+    const body = d.querySelector('#public-f-body'), search = d.querySelector('#public-latex-symbol-search');
+    d.querySelector('#public-insert-latex-symbol').click();
+    for (const [query, commands] of [
+      ['binom', ['\\binom{}{}', '\\dbinom{}{}', '\\tbinom{}{}']],
+      ['第一类斯特林数', ['\\left[ {n \\atop k} \\right]', 's(n,k)', 'c(n,k)']],
+      ['第二类斯特林数', ['\\left\\{ {n \\atop k} \\right\\}', 'S(n,k)']],
+      ['multinomial', ['\\binom{}{,}']],
+    ]) {
+      search.value = query; search.dispatchEvent(new w.Event('input', { bubbles: true }));
+      const names = [...d.querySelectorAll('.latex-symbol-name')].map(el => el.textContent);
+      for (const command of commands) assert(names.includes(command), `${query} should include ${command}`);
+      assert.equal(d.querySelectorAll('.latex-symbol-card .katex-error').length, 0);
+    }
+    search.value = '第一类斯特林数'; search.dispatchEvent(new w.Event('input', { bubbles: true }));
+    const card = [...d.querySelectorAll('.latex-symbol-card')].find(el => el.querySelector('.latex-symbol-name').textContent.startsWith('\\left['));
+    card.click(); assert.equal(body.value, '\\left[{{} \\atop {}}\\right]');
+    assert.equal(body.selectionStart, body.value.indexOf('{}') + 1, 'cursor is placed in the first argument');
+  } finally { dom.window.close(); }
+});
+
+test('keyboard navigation can reach LaTeX results beyond the initial batch', async () => {
+  const dom = await editor(); const w = dom.window, d = w.document;
+  try {
+    d.querySelector('#public-insert-latex-symbol').click();
+    const grid = d.querySelector('#public-latex-symbol-grid');
+    const search = d.querySelector('#public-latex-symbol-search');
+    assert.equal(grid.querySelectorAll('.latex-symbol-card').length, 48);
+    for (let i = 0; i < 55; i++) search.dispatchEvent(new w.KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true, cancelable: true }));
+    assert(grid.querySelectorAll('.latex-symbol-card').length > 48);
+    const active = grid.querySelector('.latex-symbol-card.active');
+    assert(active && Number(active.dataset.latexIndex) >= 48);
+    const command = active.querySelector('.latex-symbol-name').textContent;
+    search.dispatchEvent(new w.KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }));
+    assert.equal(d.querySelector('#public-latex-symbol-command').textContent, command);
+    assert(d.querySelector('#public-f-body').value.length > 0);
   } finally { dom.window.close(); }
 });
