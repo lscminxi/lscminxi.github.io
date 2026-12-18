@@ -1,0 +1,33 @@
+'use strict';
+const fs = require('node:fs');
+const path = require('node:path');
+const { spawnSync } = require('node:child_process');
+const root = path.resolve(__dirname, '..');
+const blog = path.join(root, 'blog');
+const build = spawnSync('npm', ['run', 'build'], { cwd: blog, stdio: 'inherit', shell: process.platform === 'win32' });
+if (build.status !== 0) process.exit(build.status || 1);
+const { JSDOM } = require(path.join(blog, 'node_modules', 'jsdom'));
+const doc = new JSDOM(fs.readFileSync(path.join(blog, 'public/editor/index.html'), 'utf8')).window.document;
+const editor = doc.querySelector('.editor-page');
+if (!editor) throw new Error('未找到公开编辑器页面');
+editor.querySelector('.public-editor-local-note').textContent = '离线编辑 · 内容保存在本机；请使用“保存文件”写入 Markdown。外部图片不会加载。';
+editor.querySelector('.public-editor-meta').hidden = true;
+editor.querySelector('.public-editor-actions').insertAdjacentHTML('afterbegin', '<button class="btn primary small" id="desktop-open" type="button">打开文件</button><button class="btn primary small" id="desktop-save" type="button">保存文件</button><button class="btn ghost small" id="desktop-save-as" type="button">另存为</button><span id="desktop-file-name">未命名</span><span id="desktop-status" role="status"></span>');
+editor.querySelector('#editor-download-md').hidden = true;
+editor.querySelector('#editor-clear-local').hidden = true;
+const out = path.join(__dirname, 'ui');
+fs.rmSync(out, { recursive: true, force: true });
+fs.mkdirSync(out, { recursive: true });
+for (const [source, target] of [
+  ['css/main.css', 'css/main.css'], ['admin/preview.js', 'admin/preview.js'],
+  ['js/editor.js', 'js/editor.js'], ['js/latex-catalog.js', 'js/latex-catalog.js'],
+  ['js/solution-format.js', 'js/solution-format.js'], ['vendor/katex', 'vendor/katex'],
+]) {
+  const dest = path.join(out, target); fs.mkdirSync(path.dirname(dest), { recursive: true });
+  fs.cpSync(path.join(blog, 'public', source), dest, { recursive: true });
+}
+fs.copyFileSync(path.join(__dirname, 'desktop.js'), path.join(out, 'desktop.js'));
+const html = `<!doctype html><html lang="zh-CN" style="--card-opacity:1;--card-blur:0px;--card-radius:9px"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob:; frame-src 'self' about:; connect-src 'none'; object-src 'none'; base-uri 'self'"><title>铭汐 Markdown 编辑器</title><link rel="stylesheet" href="/css/main.css"><link rel="stylesheet" href="/vendor/katex/katex.min.css"><link rel="stylesheet" href="/desktop.css"><script defer src="/admin/preview.js"></script><script defer src="/js/latex-catalog.js"></script><script defer src="/js/editor.js"></script><script defer src="/js/solution-format.js"></script><script defer src="/desktop.js"></script></head><body><main class="site-main"><h1>铭汐 Markdown 编辑器</h1>${editor.outerHTML}</main></body></html>`;
+fs.writeFileSync(path.join(out, 'index.html'), html);
+fs.writeFileSync(path.join(out, 'desktop.css'), '.site-main{max-width:1500px;margin:auto;padding:18px 24px}.public-editor-actions{flex-wrap:wrap;gap:8px}#desktop-file-name,#desktop-status{font-size:12px;color:var(--muted)}.editor-page{margin-top:16px}');
+console.log('✓ 已从网站编辑器生成离线桌面界面');

@@ -109,6 +109,10 @@ test('百宝箱 is reachable from the main navigation and contains the local edi
   const card = toolbox.querySelector('a.toolbox-card[href="/editor/"]');
   assert(card?.textContent.includes('Markdown 编辑器'));
   assert(card.textContent.includes('浏览器'));
+  const desktop = toolbox.querySelector('a.toolbox-card[href="https://github.com/lscminxi/lscminxi.github.io/releases/download/desktop-editor-v1.0.0/Minxi-Markdown-Editor-Setup.exe"]');
+  assert(desktop?.textContent.includes('本地 Markdown 编辑器'));
+  assert(desktop.textContent.includes('Windows'));
+  assert.equal(toolbox.querySelector('.toolbox-count')?.textContent.trim(), '03 / TOOLS');
   assert(editor.querySelector('#public-f-body'));
 });
 

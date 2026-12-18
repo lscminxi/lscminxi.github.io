@@ -1,0 +1,72 @@
+name: Build Windows Markdown editor
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'desktop-editor/**'
+      - 'blog/client/**'
+      - 'blog/lib/**'
+      - 'blog/themes/minxi/**'
+      - 'blog/tools/build-assets.mjs'
+      - '.github/workflows/desktop-editor.yml'
+  pull_request:
+    paths:
+      - 'desktop-editor/**'
+      - 'blog/client/**'
+      - 'blog/lib/**'
+      - 'blog/themes/minxi/**'
+      - 'blog/tools/build-assets.mjs'
+      - '.github/workflows/desktop-editor.yml'
+permissions:
+  contents: read
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: |
+            blog/package-lock.json
+            desktop-editor/package-lock.json
+      - run: npm ci
+        working-directory: blog
+      - run: npm ci
+        working-directory: desktop-editor
+      - run: npm run prepare:ui
+        working-directory: desktop-editor
+      - run: npm test
+        working-directory: desktop-editor
+      - run: npx electron-builder --win nsis --x64
+        working-directory: desktop-editor
+      - uses: actions/upload-artifact@v4
+        with:
+          name: minxi-markdown-editor-windows
+          path: desktop-editor/release/*.exe
+          if-no-files-found: error
+          retention-days: 14
+
+  publish:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: windows
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: minxi-markdown-editor-windows
+          path: artifacts
+      - name: Publish Windows installer
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          COMMIT_SHA: ${{ github.sha }}
+        run: |
+          if ! gh release view desktop-editor-v1.0.0 >/dev/null 2>&1; then
+            gh release create desktop-editor-v1.0.0 --target "$COMMIT_SHA" --title "Windows Markdown 编辑器" --notes "离线 Markdown 编辑器 Windows 安装包。安装程序未签名，Windows 可能提示未知发布者。"
+          fi
+          gh release upload desktop-editor-v1.0.0 artifacts/Minxi-Markdown-Editor-Setup.exe --clobber
