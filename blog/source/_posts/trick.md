@@ -10,13 +10,25 @@ sticky: 1
 :::info[树状数组维护区间求和和区间查询]
 维护两个数组 $tr$ 和 $c$
 
+先对区间插入差分。
+
 插入 $[1,x]$ 时对于每一位 $i$ 使得 $tr_i + val \to tr_i,c_i+val \times x \to c_i$
 
 询问时设答案为 $ans$，每次对这一位累加 $tr_i \times (x+1)- c_i$
 
 :::success[原理]
+考虑设差分数组 $d_i=a_i-a_{i-1}$，那么有 $a_i=\sum_{j=1}^{i} d_j$。
 
-:::
+现在要用前缀和维护 $\sum_{i=1}^n a_i=\sum_{i=1}^n \sum_{j=1}^i d_j$，将求和前后交换得：
+$$
+\begin{aligned}
+\sum_{i=1}^n \sum_{j=1}^i d_j
+&= \sum_{i=1}^n d_i \times (n-i+1) \\
+&= \sum_{i=1}^n d_i \times (n+1)-\sum_{i=1}^n d_i \times i
+\end{aligned}
+$$
+
+用树状数组分别维护 $d_i$ 和 $d_i \times i$（即文中的 $tr$ 和 $c$）。
 :::
 
 :::info[关于子区间左右端点与区间中的不等式贡献]
@@ -28,3 +40,4 @@ sticky: 1
 
 例题：[P3722](https://www.luogu.com.cn/problem/P3722)
 :::
+
