@@ -641,7 +641,7 @@
     document.body.classList.toggle('zen-editing', mode === 'zen');
     document.querySelector('[data-editor-toggle-preview]')?.setAttribute('aria-pressed', String(mode === 'render'));
     const previewToggle = document.querySelector('[data-editor-toggle-preview]');
-    if (previewToggle) previewToggle.textContent = mode === 'render' ? '返回所见即写' : '预览';
+    if (previewToggle) previewToggle.textContent = mode === 'render' ? (inlineEditor ? '返回所见即写' : '返回编辑') : '预览';
     $$('[data-editor-mode]').forEach((item) => {
       item.setAttribute('aria-pressed', String(item.dataset.editorMode === mode));
     });
@@ -664,7 +664,7 @@
     button.addEventListener('click', () => afterRichFrame(() => setEditorMode(button.dataset.editorMode)));
   });
 
-  document.querySelector('[data-editor-toggle-preview]')?.addEventListener('click', () => afterRichFrame(() => setEditorMode(writingWorkspace.dataset.mode === 'render' ? 'preview' : 'render')));
+  document.querySelector('[data-editor-toggle-preview]')?.addEventListener('click', () => afterRichFrame(() => setEditorMode(writingWorkspace.dataset.mode === 'render' ? (inlineEditor ? 'preview' : 'split') : 'render')));
 
   window.addEventListener('keydown', (event) => {
     if (event.key === 'Escape' && document.body.classList.contains('zen-editing')) {

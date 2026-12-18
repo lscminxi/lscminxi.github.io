@@ -1,4 +1,3 @@
-await import('./build-latex-catalog.mjs');
 import { build } from 'esbuild';
 import { cp, mkdir, copyFile } from 'node:fs/promises';
 import { createRequire } from 'node:module';
@@ -15,19 +14,6 @@ await build({
   bundle: true, minify: true, format: 'iife', platform: 'browser',
   target: ['es2020'], legalComments: 'eof',
 });
-// MarkText's Muya editor, bundled locally; retain upstream license and font assets.
-const muyaRoot = dirname(dirname(require.resolve('@muyajs/core')));
-const muyaDest = 'themes/minxi/source/vendor/muya';
-await mkdir(muyaDest, { recursive: true });
-await copyFile(join(muyaRoot, 'core.css'), join(muyaDest, 'core.css'));
-await copyFile(join(muyaRoot, '..', 'LICENSE'), join(muyaDest, 'LICENSE.txt'));
-await copyFile('client/MUYA-NOTICE.txt', join(muyaDest, 'NOTICE.txt'));
-await cp(join(muyaRoot, 'assets'), join(muyaDest, 'assets'), { recursive: true });
-await build({ entryPoints: ['client/muya-entry.js'], outfile: join(muyaDest, 'core.js'),
-  bundle: true, minify: true, format: 'iife', platform: 'browser', loader: { '.png': 'dataurl' },
-  target: ['es2020'], legalComments: 'eof' });
-await build({ entryPoints: ['client/rich-editor.js'], outfile: 'themes/minxi/source/js/rich-editor.js',
-  bundle: true, minify: true, format: 'iife', platform: 'browser', target: ['es2020'] });
 // 外观模块：后台表单与前台渲染共用 lib/appearance.cjs 的同一套校验规则。
 await build({
   entryPoints: ['client/appearance.js'], outfile: 'source/admin/appearance.js',

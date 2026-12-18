@@ -1973,7 +1973,7 @@
     // 编辑区还是同一个 textarea，所以切换模式不会丢未保存内容，也不会触发重渲染。
     document.body.classList.toggle("zen-editing", mode === "zen");
     const previewToggle = document.querySelector('[data-editor-toggle-preview]');
-    if (previewToggle) { previewToggle.textContent = mode === 'render' ? '返回所见即写' : '预览'; previewToggle.setAttribute('aria-pressed', String(mode === 'render')); }
+    if (previewToggle) { previewToggle.textContent = mode === 'render' ? (inlineEditor ? '返回所见即写' : '返回编辑') : '预览'; previewToggle.setAttribute('aria-pressed', String(mode === 'render')); }
     $$('[data-editor-mode]').forEach((item) => {
       item.setAttribute("aria-pressed", String(item.dataset.editorMode === mode));
     });
@@ -1997,7 +1997,7 @@
   $$('[data-editor-mode]').forEach((button) => {
     button.addEventListener("click", () => afterRichFrame(() => setEditorMode(button.dataset.editorMode)));
   });
-  document.querySelector('[data-editor-toggle-preview]')?.addEventListener('click', () => afterRichFrame(() => setEditorMode($("#writing-workspace").dataset.mode === 'render' ? 'preview' : 'render')));
+  document.querySelector('[data-editor-toggle-preview]')?.addEventListener('click', () => afterRichFrame(() => setEditorMode($("#writing-workspace").dataset.mode === 'render' ? (inlineEditor ? 'preview' : 'split') : 'render')));
   window.addEventListener("keydown", (event) => {
     if (event.key === "Escape" && document.body.classList.contains("zen-editing")) {
       setEditorMode("split");

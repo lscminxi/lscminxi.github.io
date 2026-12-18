@@ -13,7 +13,7 @@ async function editor(draft, setup) {
   setup?.(w);
   if (draft) w.localStorage.setItem('minxi.public.editor.draft', JSON.stringify(draft));
   w.eval(await readFile('source/admin/preview.js', 'utf8'));
-  w.eval(await readFile('themes/minxi/source/js/latex-catalog.js', 'utf8'));
+  w.eval(await readFile('../desktop-editor/generated/js/latex-catalog.js', 'utf8'));
   w.eval(await readFile('themes/minxi/source/js/editor.js', 'utf8'));
   await wait();
   return dom;
@@ -244,5 +244,28 @@ test('keyboard navigation can reach LaTeX results beyond the initial batch', asy
     search.dispatchEvent(new w.KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }));
     assert.equal(d.querySelector('#public-latex-symbol-command').textContent, command);
     assert(d.querySelector('#public-f-body').value.length > 0);
+  } finally { dom.window.close(); }
+});
+
+test('website omits local-only editor bundles and keeps a basic picker and preview', async () => {
+  const html = await readFile('public/editor/index.html', 'utf8');
+  const dom = new JSDOM(html, { url: 'https://example.test/editor/', runScripts: 'outside-only', pretendToBeVisual: true });
+  const w = dom.window, d = w.document;
+  try {
+    assert.equal(d.querySelector('[data-editor-mode="preview"]'), null);
+    assert.equal(d.querySelector('script[src*="latex-catalog"]'), null);
+    assert.equal(d.querySelector('script[src*="muya"]'), null);
+    assert.equal(d.querySelector('script[src*="rich-editor"]'), null);
+    w.eval(await readFile('source/admin/preview.js', 'utf8'));
+    w.eval(await readFile('themes/minxi/source/js/editor.js', 'utf8'));
+    d.querySelector('#public-insert-latex-symbol').click();
+    const search = d.querySelector('#public-latex-symbol-search');
+    search.value = '分数'; search.dispatchEvent(new w.Event('input'));
+    assert(d.querySelector('.latex-symbol-card'));
+    d.querySelector('[data-editor-toggle-preview]').click();
+    assert.equal(d.querySelector('#public-writing-workspace').dataset.mode, 'render');
+    assert.equal(d.querySelector('[data-editor-toggle-preview]').textContent, '返回编辑');
+    d.querySelector('[data-editor-toggle-preview]').click();
+    assert.equal(d.querySelector('#public-writing-workspace').dataset.mode, 'split');
   } finally { dom.window.close(); }
 });

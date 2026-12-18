@@ -8,8 +8,8 @@ async function setup(source) {
   const w = dom.window; w.structuredClone = globalThis.structuredClone;
   w.ResizeObserver = class { observe() {} unobserve() {} disconnect() {} };
   w.matchMedia = () => ({ matches: false, addEventListener() {}, removeEventListener() {} });
-  w.eval(await readFile('themes/minxi/source/vendor/muya/core.js', 'utf8'));
-  w.eval(await readFile('themes/minxi/source/js/rich-editor.js', 'utf8'));
+  w.eval(await readFile('../desktop-editor/generated/vendor/muya/core.js', 'utf8'));
+  w.eval(await readFile('../desktop-editor/generated/js/rich-editor.js', 'utf8'));
   const workspace = w.document.querySelector('.writing-workspace');
   const field = workspace.querySelector('textarea'); field.value = source;
   const base = w.MinxiMuyaCore.Muya;
@@ -60,13 +60,13 @@ test('typing in the real Muya editor updates the source and preserves it across 
 });
 
 test('preview toggle waits for the pending Muya keystroke and preserves it', async () => {
-  const html = await readFile('public/editor/index.html', 'utf8');
+  const html = await readFile('../desktop-editor/ui/index.html', 'utf8');
   const dom = new JSDOM(html, { url: 'https://example.test/editor/', runScripts: 'outside-only', pretendToBeVisual: true });
   const w = dom.window; w.structuredClone = globalThis.structuredClone;
   w.ResizeObserver = class { observe() {} unobserve() {} disconnect() {} };
   w.matchMedia = () => ({ matches: false, addEventListener() {}, removeEventListener() {} });
-  w.eval(await readFile('themes/minxi/source/vendor/muya/core.js', 'utf8'));
-  w.eval(await readFile('themes/minxi/source/js/rich-editor.js', 'utf8'));
+  w.eval(await readFile('../desktop-editor/generated/vendor/muya/core.js', 'utf8'));
+  w.eval(await readFile('../desktop-editor/generated/js/rich-editor.js', 'utf8'));
   w.eval(await readFile('source/admin/preview.js', 'utf8'));
   w.eval(await readFile('themes/minxi/source/js/editor.js', 'utf8'));
   await new Promise(resolve => setTimeout(resolve, 80));

@@ -6,12 +6,16 @@ const root = path.resolve(__dirname, '..');
 const blog = path.join(root, 'blog');
 const build = spawnSync('npm', ['run', 'build'], { cwd: blog, stdio: 'inherit', shell: process.platform === 'win32' });
 if (build.status !== 0) process.exit(build.status || 1);
+const localAssets = spawnSync('node', ['tools/build-desktop-assets.mjs'], { cwd: blog, stdio: 'inherit' });
+if (localAssets.status !== 0) process.exit(localAssets.status || 1);
 const { JSDOM } = require(path.join(blog, 'node_modules', 'jsdom'));
 const doc = new JSDOM(fs.readFileSync(path.join(blog, 'public/editor/index.html'), 'utf8')).window.document;
 const editor = doc.querySelector('.editor-page');
 if (!editor) throw new Error('未找到公开编辑器页面');
 editor.querySelector('.public-editor-local-note').textContent = '离线编辑 · 内容保存在本机；请使用“保存文件”写入 Markdown。外部图片不会加载。';
 editor.querySelector('.public-editor-meta').hidden = true;
+editor.querySelector('[data-editor-toggle-preview]').insertAdjacentHTML('beforebegin', '<button class="btn ghost small" type="button" data-editor-mode="preview" aria-pressed="false" title="使用 MarkText 的一体化 Markdown 编辑器">所见即写</button>');
+editor.querySelector('.editor-inline-hint').textContent = '所见即写使用 MarkText 编辑内核；点击预览可查看文章，再次点击返回编辑。不兼容内容将保留源码编辑。';
 editor.querySelector('.public-editor-actions').insertAdjacentHTML('afterbegin', '<button class="btn primary small" id="desktop-open" type="button">打开文件</button><button class="btn primary small" id="desktop-save" type="button">保存文件</button><button class="btn ghost small" id="desktop-save-as" type="button">另存为</button><span id="desktop-file-name"></span><span id="desktop-status" role="status"></span>');
 editor.querySelector('#editor-download-md').hidden = true;
 editor.querySelector('#editor-clear-local').hidden = true;
@@ -20,11 +24,15 @@ fs.rmSync(out, { recursive: true, force: true });
 fs.mkdirSync(out, { recursive: true });
 for (const [source, target] of [
   ['css/main.css', 'css/main.css'], ['admin/preview.js', 'admin/preview.js'],
-  ['js/editor.js', 'js/editor.js'], ['js/latex-catalog.js', 'js/latex-catalog.js'],
-  ['js/solution-format.js', 'js/solution-format.js'], ['js/rich-editor.js', 'js/rich-editor.js'], ['vendor/katex', 'vendor/katex'], ['vendor/muya', 'vendor/muya'],
+  ['js/editor.js', 'js/editor.js'],
+  ['js/solution-format.js', 'js/solution-format.js'], ['vendor/katex', 'vendor/katex'],
 ]) {
   const dest = path.join(out, target); fs.mkdirSync(path.dirname(dest), { recursive: true });
   fs.cpSync(path.join(blog, 'public', source), dest, { recursive: true });
+}
+for (const item of ['js/latex-catalog.js', 'js/rich-editor.js', 'vendor/muya']) {
+  const dest = path.join(out, item); fs.mkdirSync(path.dirname(dest), { recursive: true });
+  fs.cpSync(path.join(__dirname, 'generated', item), dest, { recursive: true });
 }
 fs.copyFileSync(path.join(__dirname, 'desktop.js'), path.join(out, 'desktop.js'));
 fs.copyFileSync(path.join(__dirname, 'appearance.js'), path.join(out, 'appearance.js'));

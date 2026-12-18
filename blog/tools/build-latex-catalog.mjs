@@ -44,6 +44,6 @@ const combinatorics = [
 ].map(item => ({ ...item, category: 'combinatorics' }));
 const candidates = combinatorics.concat([...new Set(names)].map(command => ({ command, preview: command })).concat(Object.entries(templates).map(([command, preview]) => ({ command, preview }))));
 const catalog = candidates.filter(({ preview }) => { try { katex.renderToString(preview, { throwOnError: true, strict: 'ignore', trust: false }); return true; } catch { return false; } });
-await mkdir('themes/minxi/source/js', { recursive: true });
-await writeFile('themes/minxi/source/js/latex-catalog.js', `/* KaTeX symbol registry and supported templates; MIT license: /vendor/katex/LICENSE.txt */\nwindow.MinxiLatexCatalog=${JSON.stringify(catalog)};\n`);
+await mkdir('../desktop-editor/generated/js', { recursive: true });
+await writeFile('../desktop-editor/generated/js/latex-catalog.js', `/* KaTeX symbol registry and supported templates; MIT license: /vendor/katex/LICENSE.txt */\nwindow.MinxiLatexCatalog=${JSON.stringify(catalog)};\n`);
 console.log(`✓ ${catalog.length} renderable KaTeX search entries prepared.`);

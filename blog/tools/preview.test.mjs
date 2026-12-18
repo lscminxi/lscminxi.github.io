@@ -86,9 +86,10 @@ test('real editor updates live, supports modes and inserts math without network 
   const frame = w.document.querySelector('#post-preview');
   assert(frame.srcdoc.includes('katex'));
   assert.equal(frame.getAttribute('sandbox'), 'allow-same-origin');
-  w.document.querySelector('[data-editor-mode="preview"]').click();
-  assert.equal(w.document.querySelector('#writing-workspace').dataset.mode, 'preview');
-  assert.equal(w.document.querySelector('[data-editor-mode="preview"]').getAttribute('aria-pressed'), 'true');
+  w.document.querySelector('[data-editor-toggle-preview]').click();
+  assert.equal(w.document.querySelector('#writing-workspace').dataset.mode, 'render');
+  w.document.querySelector('[data-editor-toggle-preview]').click();
+  assert.equal(w.document.querySelector('#writing-workspace').dataset.mode, 'split');
   w.document.querySelector('#insert-math').click();
   assert(field.value.includes('\\sum_{i=1}^{n}'));
   assert(frame.srcdoc.includes('katex-display'));
@@ -427,7 +428,7 @@ test('view mode changes do not reload an unchanged live preview', async () => {
   w.eval(await readFile('source/admin/admin.js', 'utf8'));
   w.document.querySelector('#new-post-button').click();
   const baseline = renders;
-  for (const mode of ['preview', 'edit', 'split']) {
+  for (const mode of ['edit', 'split']) {
     w.document.querySelector(`[data-editor-mode="${mode}"]`).click();
   }
   assert.equal(renders, baseline);
@@ -1326,7 +1327,7 @@ test('admin LaTeX picker searches combinatorics and lazily loads more results', 
   try {
     w.scrollTo = () => {}; w.fetch = () => { throw new Error('must not fetch'); };
     w.eval(await readFile('source/admin/preview.js', 'utf8'));
-    w.eval(await readFile('themes/minxi/source/js/latex-catalog.js', 'utf8'));
+    w.eval(await readFile('../desktop-editor/generated/js/latex-catalog.js', 'utf8'));
     w.eval(await readFile('source/admin/admin.js', 'utf8'));
     w.document.querySelector('#insert-latex-symbol').click();
     const grid = w.document.querySelector('#latex-symbol-grid');
@@ -1339,5 +1340,28 @@ test('admin LaTeX picker searches combinatorics and lazily loads more results', 
     assert(names.includes('\\left\\{ {n \\atop k} \\right\\}'));
     assert(names.includes('S(n,k)'));
     assert.equal(grid.querySelectorAll('.katex-error').length, 0);
+  } finally { editor.window.close(); }
+});
+
+test('admin uses lightweight web editor without local-only assets', async () => {
+  const html = await readFile('source/admin/index.html', 'utf8');
+  const editor = new JSDOM(html, { url: 'https://preview.example/admin/', runScripts: 'outside-only' });
+  const w = editor.window, d = w.document;
+  try {
+    assert.equal(d.querySelector('[data-editor-mode="preview"]'), null);
+    assert.equal(d.querySelector('script[src*="latex-catalog"]'), null);
+    assert.equal(d.querySelector('script[src*="muya"]'), null);
+    assert.equal(d.querySelector('script[src*="rich-editor"]'), null);
+    w.scrollTo = () => {}; w.fetch = () => { throw new Error('must not fetch'); };
+    w.eval(await readFile('source/admin/preview.js', 'utf8'));
+    w.eval(await readFile('source/admin/admin.js', 'utf8'));
+    d.querySelector('#insert-latex-symbol').click();
+    const search = d.querySelector('#latex-symbol-search');
+    search.value = '分数'; search.dispatchEvent(new w.Event('input'));
+    assert(d.querySelector('.latex-symbol-card'));
+    const toggle = d.querySelector('[data-editor-toggle-preview]');
+    toggle.click(); assert.equal(d.querySelector('#writing-workspace').dataset.mode, 'render');
+    assert.equal(toggle.textContent, '返回编辑');
+    toggle.click(); assert.equal(d.querySelector('#writing-workspace').dataset.mode, 'split');
   } finally { editor.window.close(); }
 });
