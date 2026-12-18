@@ -172,7 +172,7 @@ window.MinxiPreview = {
       <link rel="stylesheet" href="/vendor/katex/katex.min.css">
       <style>html,body{background:transparent}body{padding:24px;overflow-wrap:anywhere}h1{font-size:33px;line-height:1.55;margin:0 0 12px}.article-content{font-size:16px!important;line-height:2;min-width:0}.article-description{margin-bottom:24px}.preview-empty{color:var(--muted)}.inline-md-edit{display:block;box-sizing:border-box;width:100%;min-height:2em;resize:vertical;margin:0 0 1em;padding:4px 8px;border:1px solid color-mix(in srgb,var(--accent) 50%,transparent);border-radius:var(--card-radius,8px);background:color-mix(in srgb,var(--panel) 92%,transparent);color:var(--text);font:inherit;line-height:1.8;outline:2px solid transparent;white-space:pre-wrap}.inline-md-edit:focus{outline-color:color-mix(in srgb,var(--accent) 45%,transparent)}.inline-md-edit[data-kind=h1],.inline-md-edit[data-kind=h2]{font-size:1.5em;font-weight:700;line-height:1.5}.inline-md-edit[data-kind=h3]{font-size:1.2em;font-weight:700}.inline-md-edit[data-kind=pre]{font-family:var(--mono);font-size:.9em}html.inline-writing .article-content{min-height:10em}html.inline-writing .article-content > [data-source-line]{cursor:text}</style>
       <title>文章预览</title></head><body>
-      <h1>${escape(title || '未命名文章')}</h1>
+      <h1${title ? '' : ' hidden'}>${escape(title)}</h1>
       <p class="article-description">${escape(description)}</p>
       <div class="article-content">${content || '<p class="preview-empty">在左侧输入正文，即可看到预览。</p>'}</div>
       </body></html>`;
@@ -186,8 +186,10 @@ window.MinxiPreview = {
     const content = doc?.querySelector?.('.article-content');
     if (!doc || !content) return false;
     const heading = doc.querySelector('h1');
-    const nextTitle = title || '未命名文章';
-    if (heading && heading.textContent !== nextTitle) heading.textContent = nextTitle;
+    if (heading) {
+      if (heading.textContent !== title) heading.textContent = title;
+      heading.hidden = !title;
+    }
     const desc = doc.querySelector('.article-description');
     if (desc && desc.textContent !== description) desc.textContent = description;
     const fragment = window.MinxiPreview.buildFragment({ body, openFolds, plotViews, graphViews });

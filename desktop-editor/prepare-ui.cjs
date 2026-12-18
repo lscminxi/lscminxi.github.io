@@ -12,7 +12,7 @@ const editor = doc.querySelector('.editor-page');
 if (!editor) throw new Error('未找到公开编辑器页面');
 editor.querySelector('.public-editor-local-note').textContent = '离线编辑 · 内容保存在本机；请使用“保存文件”写入 Markdown。外部图片不会加载。';
 editor.querySelector('.public-editor-meta').hidden = true;
-editor.querySelector('.public-editor-actions').insertAdjacentHTML('afterbegin', '<button class="btn primary small" id="desktop-open" type="button">打开文件</button><button class="btn primary small" id="desktop-save" type="button">保存文件</button><button class="btn ghost small" id="desktop-save-as" type="button">另存为</button><span id="desktop-file-name">未命名</span><span id="desktop-status" role="status"></span>');
+editor.querySelector('.public-editor-actions').insertAdjacentHTML('afterbegin', '<button class="btn primary small" id="desktop-open" type="button">打开文件</button><button class="btn primary small" id="desktop-save" type="button">保存文件</button><button class="btn ghost small" id="desktop-save-as" type="button">另存为</button><span id="desktop-file-name"></span><span id="desktop-status" role="status"></span>');
 editor.querySelector('#editor-download-md').hidden = true;
 editor.querySelector('#editor-clear-local').hidden = true;
 const out = path.join(__dirname, 'ui');

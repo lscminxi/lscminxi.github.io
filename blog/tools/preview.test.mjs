@@ -1309,3 +1309,13 @@ test('inline writing supports shortcuts and list continuation without disrupting
   assert(!codeShortcut.defaultPrevented); assert.match(inline.value, /const x = 1/);
   workspace.remove();
 });
+
+test('preview hides an empty title and updates its visibility when the title changes', () => {
+  const doc = new JSDOM(dom.window.MinxiPreview.document({ body: '正文' })).window.document;
+  const heading = doc.querySelector('h1');
+  assert.equal(heading.textContent, ''); assert.equal(heading.hidden, true);
+  dom.window.MinxiPreview.patch(doc, { body: '正文', title: '我的标题' });
+  assert.equal(heading.textContent, '我的标题'); assert.equal(heading.hidden, false);
+  dom.window.MinxiPreview.patch(doc, { body: '正文', title: '' });
+  assert.equal(heading.textContent, ''); assert.equal(heading.hidden, true);
+});
