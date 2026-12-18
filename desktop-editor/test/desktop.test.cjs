@@ -30,6 +30,9 @@ test('desktop controller opens and saves Markdown without altering front matter 
 test('generated UI keeps editor dependencies local and hides separate metadata fields', () => {
   const doc = new JSDOM(fs.readFileSync(path.join(root, 'ui/index.html'), 'utf8')).window.document;
   assert(doc.querySelector('.public-editor-meta').hidden);
+  assert(doc.querySelector('script[src="/vendor/muya/core.js"]'));
+  assert(doc.querySelector('script[src="/js/rich-editor.js"]'));
+  assert(doc.querySelector('[data-editor-toggle-preview]'));
   assert.equal(doc.querySelector('#desktop-file-name').textContent, '');
   assert(doc.querySelector('#public-f-title')); assert(doc.querySelector('#public-f-description'));
   assert(doc.querySelector('#public-post-preview[sandbox="allow-same-origin"]'));

@@ -36,3 +36,5 @@ npm run dist:win
 仓库的 **Build Windows Markdown editor** GitHub Actions 工作流也会在相关 PR 上构建安装包；运行完成后可在该次运行的 Artifacts 中下载 `minxi-markdown-editor-windows`。安装包目前未进行代码签名，Windows 可能显示未知发布者警告。
 
 合并到 main 后，Windows 工作流构建通过会发布到固定的 `desktop-editor-v1.0.0` Release，并更新百宝箱所链接的安装包；PR 阶段只生成临时构建产物，不发布。
+
+「所见即写」使用 MarkText 的 Muya 编辑内核；点击「预览」可查看博客专用图表和折叠框，再次点击返回。为了避免自动重排或丢失文章内容，包含自定义语法、注释或无法原样往返的 Markdown 时会退回源码编辑；在所见即写界面不兼容原有插入按钮，请先切到「编辑」使用。Muya 上游目前仍处于开发阶段，编辑重要文件前请保留备份。

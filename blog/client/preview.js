@@ -168,7 +168,7 @@ window.MinxiPreview = {
       <meta name="viewport" content="width=device-width,initial-scale=1">
       <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src https: data:;">
       <base href="${escape(location.origin)}/">
-      <link rel="stylesheet" href="/css/main.css?v=editor-focus-2">
+      <link rel="stylesheet" href="/css/main.css?v=muya-editor-1">
       <link rel="stylesheet" href="/vendor/katex/katex.min.css">
       <style>html,body{background:transparent}body{padding:24px;overflow-wrap:anywhere}h1{font-size:33px;line-height:1.55;margin:0 0 12px}.article-content{font-size:16px!important;line-height:2;min-width:0}.article-description{margin-bottom:24px}.preview-empty{color:var(--muted)}.inline-md-edit{display:block;box-sizing:border-box;width:100%;min-height:2em;resize:vertical;margin:0 0 1em;padding:4px 8px;border:1px solid color-mix(in srgb,var(--accent) 50%,transparent);border-radius:var(--card-radius,8px);background:color-mix(in srgb,var(--panel) 92%,transparent);color:var(--text);font:inherit;line-height:1.8;outline:2px solid transparent;white-space:pre-wrap}.inline-md-edit:focus{outline-color:color-mix(in srgb,var(--accent) 45%,transparent)}.inline-md-edit[data-kind=h1],.inline-md-edit[data-kind=h2]{font-size:1.5em;font-weight:700;line-height:1.5}.inline-md-edit[data-kind=h3]{font-size:1.2em;font-weight:700}.inline-md-edit[data-kind=pre]{font-family:var(--mono);font-size:.9em}html.inline-writing .article-content{min-height:10em}html.inline-writing .article-content > [data-source-line]{cursor:text}</style>
       <title>文章预览</title></head><body>

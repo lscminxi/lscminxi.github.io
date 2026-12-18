@@ -605,12 +605,16 @@
   });
 
   // ---------------- 模式切换（编辑 / 分屏 / 预览 / 纯净） ----------------
-  const inlineEditor = window.MinxiInlineEditor?.({ workspace: writingWorkspace, field: body, frame: previewFrame, addButton: $('#public-inline-add'), onFinish: () => renderPreview() });
+  const inlineEditor = window.MinxiRichEditor?.({ workspace: writingWorkspace, field: body });
   const setEditorMode = (mode) => {
     inlineEditor?.finish();
     writingWorkspace.dataset.mode = mode;
     inlineEditor?.updateMode();
+    if (mode === 'preview' && !inlineEditor) writingWorkspace.dataset.rich = 'source';
     document.body.classList.toggle('zen-editing', mode === 'zen');
+    document.querySelector('[data-editor-toggle-preview]')?.setAttribute('aria-pressed', String(mode === 'render'));
+    const previewToggle = document.querySelector('[data-editor-toggle-preview]');
+    if (previewToggle) previewToggle.textContent = mode === 'render' ? '返回所见即写' : '预览';
     $$('[data-editor-mode]').forEach((item) => {
       item.setAttribute('aria-pressed', String(item.dataset.editorMode === mode));
     });
@@ -624,9 +628,16 @@
     if (mode === 'zen') body.focus();
   };
 
+  // Muya batches the current keystroke until the next animation frame.
+  const afterRichFrame = (callback) => {
+    if (writingWorkspace.dataset.mode === 'preview' && writingWorkspace.dataset.rich === 'ready') window.requestAnimationFrame(callback);
+    else callback();
+  };
   $$('[data-editor-mode]').forEach((button) => {
-    button.addEventListener('click', () => setEditorMode(button.dataset.editorMode));
+    button.addEventListener('click', () => afterRichFrame(() => setEditorMode(button.dataset.editorMode)));
   });
+
+  document.querySelector('[data-editor-toggle-preview]')?.addEventListener('click', () => afterRichFrame(() => setEditorMode(writingWorkspace.dataset.mode === 'render' ? 'preview' : 'render')));
 
   window.addEventListener('keydown', (event) => {
     if (event.key === 'Escape' && document.body.classList.contains('zen-editing')) {
@@ -1042,9 +1053,9 @@
     window.addEventListener('pagehide', () => { if (draftTimer) saveDraft(); });
     new MutationObserver(() => queuePreview()).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
 
-    downloadBtn?.addEventListener('click', downloadMd);
+    downloadBtn?.addEventListener('click', () => afterRichFrame(downloadMd));
     clearBtn?.addEventListener('click', clearDraft);
-    saveBtn?.addEventListener('click', saveToLocal);
+    saveBtn?.addEventListener('click', () => afterRichFrame(saveToLocal));
 
     // 编辑区滚动 → 预览跟随
     body.addEventListener('scroll', queuePreviewSync, { passive: true });

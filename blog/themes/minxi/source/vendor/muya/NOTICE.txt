@@ -1,0 +1,4 @@
+Muya editor core 0.2.0 is from the MarkText project.
+Copyright (c) 2018-present Luo Ran. Licensed under the MIT license; see LICENSE.txt.
+https://github.com/marktext/marktext/tree/develop/packages/muya
+Muya includes third-party components and fonts; the generated JavaScript retains available upstream legal comments. KaTeX fonts and their license are distributed in the site's vendor/katex directory.

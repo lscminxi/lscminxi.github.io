@@ -27,6 +27,7 @@
     "node": ">=22"
   },
   "dependencies": {
+    "@muyajs/core": "0.2.0",
     "dompurify": "^3.4.17",
     "hexo": "^8.1.2",
     "hexo-generator-archive": "^2.0.0",

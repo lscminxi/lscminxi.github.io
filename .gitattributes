@@ -1,0 +1,4 @@
+
+# Bundled Muya contains significant whitespace inside upstream JavaScript strings.
+blog/themes/minxi/source/vendor/muya/core.js whitespace=-blank-at-eol,-space-before-tab
+vendor/muya/core.js whitespace=-blank-at-eol,-space-before-tab

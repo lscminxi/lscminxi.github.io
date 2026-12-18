@@ -1963,14 +1963,17 @@
       }, 200);
     });
   });
-  const inlineEditor = window.MinxiInlineEditor?.({ workspace: $("#writing-workspace"), field: el.f.body, frame: previewFrame, addButton: $("#admin-inline-add"), onFinish: () => renderPostPreview() });
+  const inlineEditor = window.MinxiRichEditor?.({ workspace: $("#writing-workspace"), field: el.f.body });
   const setEditorMode = (mode) => {
     inlineEditor?.finish();
     $("#writing-workspace").dataset.mode = mode;
     inlineEditor?.updateMode();
+    if (mode === "preview" && !inlineEditor) $("#writing-workspace").dataset.rich = "source";
     // 纯净（专注）模式：只留正文编辑区，其余后台面板靠 body.zen-editing 的样式隐藏。
     // 编辑区还是同一个 textarea，所以切换模式不会丢未保存内容，也不会触发重渲染。
     document.body.classList.toggle("zen-editing", mode === "zen");
+    const previewToggle = document.querySelector('[data-editor-toggle-preview]');
+    if (previewToggle) { previewToggle.textContent = mode === 'render' ? '返回所见即写' : '预览'; previewToggle.setAttribute('aria-pressed', String(mode === 'render')); }
     $$('[data-editor-mode]').forEach((item) => {
       item.setAttribute("aria-pressed", String(item.dataset.editorMode === mode));
     });
@@ -1986,9 +1989,15 @@
     });
     if (mode === "zen") el.f.body.focus();
   };
+  const afterRichFrame = (callback) => {
+    const workspace = $("#writing-workspace");
+    if (workspace.dataset.mode === 'preview' && workspace.dataset.rich === 'ready') window.requestAnimationFrame(callback);
+    else callback();
+  };
   $$('[data-editor-mode]').forEach((button) => {
-    button.addEventListener("click", () => setEditorMode(button.dataset.editorMode));
+    button.addEventListener("click", () => afterRichFrame(() => setEditorMode(button.dataset.editorMode)));
   });
+  document.querySelector('[data-editor-toggle-preview]')?.addEventListener('click', () => afterRichFrame(() => setEditorMode($("#writing-workspace").dataset.mode === 'render' ? 'preview' : 'render')));
   window.addEventListener("keydown", (event) => {
     if (event.key === "Escape" && document.body.classList.contains("zen-editing")) {
       setEditorMode("split");
@@ -2670,7 +2679,7 @@
   }
 
   el.newPostButton.addEventListener("click", openNewPost);
-  el.savePost.addEventListener("click", savePost);
+  el.savePost.addEventListener("click", () => afterRichFrame(savePost));
   /** 「← 返回列表」会离开编辑器：哪怕已经自动保存到本机草稿，只要还没
      点「保存并提交」，离开前都要先问一句（自动保存不等于已保存）。
      这是唯一「站内离开编辑器」的入口（删除文章那条路径自己也确认过）。 */
