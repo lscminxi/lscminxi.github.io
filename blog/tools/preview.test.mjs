@@ -1261,3 +1261,51 @@ test('inline editing falls back to full source when math normalization changes l
   assert.equal(doc.querySelector('.inline-md-edit').value, field.value);
   workspace.remove();
 });
+
+test('inline writing places the caret near the click and switches edited blocks on one click', () => {
+  const w = dom.window, workspace = w.document.createElement('div'); workspace.dataset.mode = 'preview';
+  const field = w.document.createElement('textarea'), frame = w.document.createElement('iframe');
+  workspace.append(field, frame); w.document.body.append(workspace);
+  field.value = '第一段 **粗体**\n\n第二段';
+  const doc = frame.contentDocument; doc.body.innerHTML = '<div class="article-content"></div>';
+  doc.querySelector('.article-content').append(w.MinxiPreview.buildFragment({ body: field.value }));
+  w.MinxiInlineEditor({ workspace, field, frame, onFinish: () => w.MinxiPreview.patch(doc, { body: field.value }) });
+  const first = doc.querySelector('.article-content p');
+  const range = doc.createRange(); range.setStart(first.firstChild, 2); range.collapse(true);
+  doc.caretRangeFromPoint = () => range;
+  first.dispatchEvent(new w.MouseEvent('click', { bubbles: true, detail: 1 }));
+  let inline = doc.querySelector('.inline-md-edit');
+  assert.equal(inline.selectionStart, 2, 'click maps into Markdown instead of always jumping to end');
+  inline.value = '第一段\n新增行'; inline.dispatchEvent(new w.Event('input', { bubbles: true }));
+  const second = doc.querySelector('.article-content p');
+  second.dispatchEvent(new w.MouseEvent('mousedown', { bubbles: true, cancelable: true, button: 0, detail: 1 }));
+  inline = doc.querySelector('.inline-md-edit');
+  assert.equal(inline.value, '第二段', 'direct block switch follows changed source line numbers');
+  inline.value = '修改二'; inline.dispatchEvent(new w.Event('input', { bubbles: true })); inline.blur();
+  assert.equal(field.value, '第一段\n新增行\n\n修改二');
+  workspace.remove();
+});
+
+test('inline writing supports shortcuts and list continuation without disrupting IME or code', () => {
+  const w = dom.window, workspace = w.document.createElement('div'); workspace.dataset.mode = 'preview';
+  const field = w.document.createElement('textarea'), frame = w.document.createElement('iframe');
+  workspace.append(field, frame); w.document.body.append(workspace);
+  field.value = '一段文字\n\n- [x] 完成\n\n```js\nconst x = 1;\n```';
+  const doc = frame.contentDocument; doc.body.innerHTML = '<div class="article-content"></div>';
+  doc.querySelector('.article-content').append(w.MinxiPreview.buildFragment({ body: field.value }));
+  w.MinxiInlineEditor({ workspace, field, frame, onFinish: () => w.MinxiPreview.patch(doc, { body: field.value }) });
+  doc.querySelector('.article-content p').click(); let inline = doc.querySelector('.inline-md-edit');
+  inline.setSelectionRange(2, 4);
+  const bold = new w.KeyboardEvent('keydown', { bubbles: true, cancelable: true, ctrlKey: true, key: 'b' }); inline.dispatchEvent(bold);
+  assert(bold.defaultPrevented); assert.equal(inline.value, '一段**文字**'); assert.equal(inline.value.slice(inline.selectionStart, inline.selectionEnd), '文字');
+  inline.blur(); doc.querySelector('.article-content ul').click(); inline = doc.querySelector('.inline-md-edit');
+  inline.setSelectionRange(inline.value.length, inline.value.length);
+  const composition = new w.KeyboardEvent('keydown', { bubbles: true, cancelable: true, key: 'Enter', isComposing: true }); inline.dispatchEvent(composition);
+  assert(!composition.defaultPrevented); assert.equal(inline.value, '- [x] 完成');
+  const enter = new w.KeyboardEvent('keydown', { bubbles: true, cancelable: true, key: 'Enter' }); inline.dispatchEvent(enter);
+  assert(enter.defaultPrevented); assert.equal(inline.value, '- [x] 完成\n- [ ] '); inline.blur();
+  doc.querySelector('.article-content pre').click(); inline = doc.querySelector('.inline-md-edit');
+  const codeShortcut = new w.KeyboardEvent('keydown', { bubbles: true, cancelable: true, ctrlKey: true, key: 'b' }); inline.dispatchEvent(codeShortcut);
+  assert(!codeShortcut.defaultPrevented); assert.match(inline.value, /const x = 1/);
+  workspace.remove();
+});
