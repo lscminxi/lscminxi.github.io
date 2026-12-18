@@ -168,11 +168,11 @@ window.MinxiPreview = {
       <meta name="viewport" content="width=device-width,initial-scale=1">
       <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src https: data:;">
       <base href="${escape(location.origin)}/">
-      <link rel="stylesheet" href="/css/main.css?v=inline-editor-1">
+      <link rel="stylesheet" href="/css/main.css?v=muya-editor-1">
       <link rel="stylesheet" href="/vendor/katex/katex.min.css">
-      <style>html,body{background:transparent}body{padding:24px;overflow-wrap:anywhere}h1{font-size:33px;line-height:1.55;margin:0 0 12px}.article-content{font-size:16px!important;line-height:2;min-width:0}.article-description{margin-bottom:24px}.preview-empty{color:var(--muted)}.inline-md-edit{display:block;box-sizing:border-box;width:100%;min-height:3.5em;resize:vertical;padding:10px 12px;border:1px solid var(--accent);border-radius:8px;background:var(--bg);color:var(--text);font:inherit;line-height:1.8;outline:2px solid transparent;white-space:pre-wrap}.inline-md-edit:focus{outline-color:var(--accent)}html.inline-writing .article-content{min-height:10em}html.inline-writing .article-content > [data-source-line]{cursor:text}</style>
+      <style>html,body{background:transparent}body{padding:24px;overflow-wrap:anywhere}h1{font-size:33px;line-height:1.55;margin:0 0 12px}.article-content{font-size:16px!important;line-height:2;min-width:0}.article-description{margin-bottom:24px}.preview-empty{color:var(--muted)}.inline-md-edit{display:block;box-sizing:border-box;width:100%;min-height:2em;resize:vertical;margin:0 0 1em;padding:4px 8px;border:1px solid color-mix(in srgb,var(--accent) 50%,transparent);border-radius:var(--card-radius,8px);background:color-mix(in srgb,var(--panel) 92%,transparent);color:var(--text);font:inherit;line-height:1.8;outline:2px solid transparent;white-space:pre-wrap}.inline-md-edit:focus{outline-color:color-mix(in srgb,var(--accent) 45%,transparent)}.inline-md-edit[data-kind=h1],.inline-md-edit[data-kind=h2]{font-size:1.5em;font-weight:700;line-height:1.5}.inline-md-edit[data-kind=h3]{font-size:1.2em;font-weight:700}.inline-md-edit[data-kind=pre]{font-family:var(--mono);font-size:.9em}html.inline-writing .article-content{min-height:10em}html.inline-writing .article-content > [data-source-line]{cursor:text}</style>
       <title>文章预览</title></head><body>
-      <h1>${escape(title || '未命名文章')}</h1>
+      <h1${title ? '' : ' hidden'}>${escape(title)}</h1>
       <p class="article-description">${escape(description)}</p>
       <div class="article-content">${content || '<p class="preview-empty">在左侧输入正文，即可看到预览。</p>'}</div>
       </body></html>`;
@@ -186,8 +186,10 @@ window.MinxiPreview = {
     const content = doc?.querySelector?.('.article-content');
     if (!doc || !content) return false;
     const heading = doc.querySelector('h1');
-    const nextTitle = title || '未命名文章';
-    if (heading && heading.textContent !== nextTitle) heading.textContent = nextTitle;
+    if (heading) {
+      if (heading.textContent !== title) heading.textContent = title;
+      heading.hidden = !title;
+    }
     const desc = doc.querySelector('.article-description');
     if (desc && desc.textContent !== description) desc.textContent = description;
     const fragment = window.MinxiPreview.buildFragment({ body, openFolds, plotViews, graphViews });
@@ -267,7 +269,29 @@ window.MinxiInlineEditor = function ({ workspace, field, frame, addButton, onFin
     field.dispatchEvent(new Event('input', { bubbles: true }));
     onFinish?.();
   }
-  function begin(element, append = false) {
+  // Map the visible text before a pointer to the nearest matching Markdown
+  // characters. If a renderer has changed the text, keep the safe end position.
+  function pointerOffset(doc, element, event, markdown) {
+    if (!event || !event.detail || !element) return markdown.length;
+    try {
+      let node, offset;
+      const position = doc.caretPositionFromPoint?.(event.clientX, event.clientY);
+      if (position) { node = position.offsetNode; offset = position.offset; }
+      else { const range = doc.caretRangeFromPoint?.(event.clientX, event.clientY); node = range?.startContainer; offset = range?.startOffset; }
+      if (!node || !element.contains(node)) return markdown.length;
+      const prefix = doc.createRange(); prefix.selectNodeContents(element); prefix.setEnd(node, offset);
+      const visible = prefix.toString();
+      if (!visible) return 0;
+      let cursor = 0;
+      for (const char of visible) {
+        const found = markdown.indexOf(char, cursor);
+        if (found < 0) return markdown.length;
+        cursor = found + char.length;
+      }
+      return cursor;
+    } catch { return markdown.length; }
+  }
+  function begin(element, append = false, event = null) {
     if (!enabled() || active) return;
     const doc = frame.contentDocument;
     const content = doc?.querySelector('.article-content');
@@ -294,9 +318,11 @@ window.MinxiInlineEditor = function ({ workspace, field, frame, addButton, onFin
     const editor = doc.createElement('textarea');
     editor.className = 'inline-md-edit'; editor.setAttribute('aria-label', '编辑 Markdown 块');
     editor.spellcheck = false; editor.value = field.value.slice(start, end);
+    editor.dataset.kind = (element?.tagName || 'p').toLowerCase();
+    const caret = pointerOffset(doc, element, event, editor.value);
     if (append) content.append(editor); else if (element) element.replaceWith(editor); else content.append(editor);
-    active = { editor, original: append ? null : element, start, end, base, prefix, snapshot: field.value };
-    const resize = () => { editor.style.height = 'auto'; editor.style.height = Math.max(56, editor.scrollHeight) + 'px'; };
+    active = { editor, original: append ? null : element, start, end, base, prefix, snapshot: field.value, renderedSource: field.value };
+    const resize = () => { editor.style.height = 'auto'; editor.style.height = Math.max(32, editor.scrollHeight) + 'px'; };
     editor.addEventListener('input', () => {
       if (!active || active.editor !== editor) return;
       if (field.value !== active.snapshot) { finish(); return; }
@@ -309,25 +335,71 @@ window.MinxiInlineEditor = function ({ workspace, field, frame, addButton, onFin
     });
     editor.addEventListener('blur', finish);
     editor.addEventListener('keydown', (event) => {
+      if (event.isComposing || event.keyCode === 229) return;
+      const shortcut = (event.ctrlKey || event.metaKey) && !event.altKey;
+      const marker = shortcut && !event.shiftKey && ({ b: '**', i: '*', '`': '`' })[event.key.toLowerCase()];
+      if (marker && !['pre', 'figure'].includes(editor.dataset.kind)) {
+        event.preventDefault();
+        const start = editor.selectionStart, end = editor.selectionEnd;
+        const selected = editor.value.slice(start, end);
+        editor.setRangeText(marker + selected + marker, start, end, 'end');
+        editor.setSelectionRange(start + marker.length, start + marker.length + selected.length);
+        editor.dispatchEvent(new Event('input', { bubbles: true }));
+        return;
+      }
+      // Continue a non-empty Markdown list item, without affecting code blocks,
+      // selections, soft breaks, or IME composition.
+      if (event.key === 'Enter' && !event.shiftKey && !event.ctrlKey && !event.metaKey && !event.altKey && ['ul', 'ol'].includes(editor.dataset.kind) && !/^\s*(?:`{3,}|~{3,})/m.test(editor.value) && editor.selectionStart === editor.selectionEnd) {
+        const pos = editor.selectionStart;
+        const lineStart = editor.value.lastIndexOf('\n', pos - 1) + 1;
+        const lineEnd = editor.value.indexOf('\n', pos);
+        const line = editor.value.slice(lineStart, lineEnd < 0 ? undefined : lineEnd);
+        const match = /^(\s*)([-+*]|\d+[.)])\s+(\[[ xX]\]\s+)?(.*)$/.exec(line);
+        if (match && match[4].trim() && pos === lineStart + line.length) {
+          event.preventDefault();
+          const bullet = /^\d/.test(match[2]) ? String(Number.parseInt(match[2], 10) + 1) + match[2].slice(-1) : match[2];
+          editor.setRangeText('\n' + match[1] + bullet + ' ' + (match[3] ? '[ ] ' : ''), pos, pos, 'end');
+          editor.dispatchEvent(new Event('input', { bubbles: true }));
+          return;
+        }
+      }
       if (event.key === 'Escape') { event.preventDefault(); editor.blur(); }
       else if (event.key === 'ArrowUp' && event.shiftKey && !event.ctrlKey && !event.metaKey && !event.altKey && !event.isComposing) {
         event.preventDefault(); finish();
         field.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowUp', shiftKey: true, bubbles: true, cancelable: true }));
       }
     });
-    resize(); editor.focus(); editor.setSelectionRange(editor.value.length, editor.value.length);
+    resize(); editor.focus(); editor.setSelectionRange(caret, caret);
   }
   function attach() {
     const doc = frame.contentDocument; if (!doc || doc.__minxiInlineAttached) return;
     doc.__minxiInlineAttached = true;
     doc.documentElement.classList.toggle('inline-writing', enabled());
+    // Switch blocks on the first click, even though finishing an edit can
+    // synchronously replace the rendered nodes before the browser's click.
+    doc.addEventListener('mousedown', (event) => {
+      if (!enabled() || !active || event.button !== 0 || active.editor.contains(event.target)) return;
+      const content = doc.querySelector('.article-content');
+      if (!content?.contains(event.target) || (!event.shiftKey && event.target.closest('button, input, select, a, summary, .md-plot, .md-graph'))) return;
+      const marked = event.target.closest('[data-source-line]');
+      const top = marked && [...content.children].find(node => node === marked || node.contains(marked));
+      if (!top) return; // unmapped content retains the normal safe fallback
+      let line = Number(top.dataset.sourceLine);
+      if (!Number.isInteger(line) || line < 1) return;
+      const previousLine = active.renderedSource.slice(0, active.base).split('\n').length;
+      if (line > previousLine) line += field.value.split('\n').length - active.renderedSource.split('\n').length;
+      event.preventDefault();
+      finish();
+      const updated = [...(doc.querySelector('.article-content')?.children || [])].find(node => Number(node.dataset.sourceLine) === line);
+      if (updated) begin(updated, false, event);
+    }, true);
     doc.addEventListener('click', (event) => {
       if (!enabled() || active || event.defaultPrevented) return;
       const content = doc.querySelector('.article-content');
       if (!content || !content.contains(event.target)) return;
       if (!event.shiftKey && event.target.closest('button, input, select, a, summary, .md-plot, .md-graph')) return;
       if (event.target === content || event.target.closest('.preview-empty')) begin(null, true);
-      else begin(event.target);
+      else begin(event.target, false, event);
     });
   }
   frame.addEventListener('load', attach); attach();

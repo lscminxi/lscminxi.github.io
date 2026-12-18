@@ -30,6 +30,10 @@ test('desktop controller opens and saves Markdown without altering front matter 
 test('generated UI keeps editor dependencies local and hides separate metadata fields', () => {
   const doc = new JSDOM(fs.readFileSync(path.join(root, 'ui/index.html'), 'utf8')).window.document;
   assert(doc.querySelector('.public-editor-meta').hidden);
+  assert(doc.querySelector('script[src="/vendor/muya/core.js"]'));
+  assert(doc.querySelector('script[src="/js/rich-editor.js"]'));
+  assert(doc.querySelector('[data-editor-toggle-preview]'));
+  assert.equal(doc.querySelector('#desktop-file-name').textContent, '');
   assert(doc.querySelector('#public-f-title')); assert(doc.querySelector('#public-f-description'));
   assert(doc.querySelector('#public-post-preview[sandbox="allow-same-origin"]'));
   for (const element of doc.querySelectorAll('script[src], link[href]')) assert.match(element.getAttribute('src') || element.getAttribute('href'), /^\//);
@@ -135,4 +139,13 @@ test('Windows app and installer are configured with the supplied avatar icon', (
   assert(pkg.build.files.includes('assets/icon.ico'));
   const icon = fs.readFileSync(path.join(root, 'assets/icon.ico'));
   assert.deepEqual([...icon.subarray(0, 4)], [0, 0, 1, 0]);
+});
+
+test('desktop UI includes the complete offline catalog and rich editing mode', () => {
+  const doc = new JSDOM(fs.readFileSync(path.join(root, 'ui/index.html'), 'utf8')).window.document;
+  assert(doc.querySelector('[data-editor-mode="preview"]'));
+  assert(doc.querySelector('script[src="/js/latex-catalog.js"]'));
+  const catalog = fs.readFileSync(path.join(root, 'ui/js/latex-catalog.js'), 'utf8');
+  assert.match(catalog, /第二类斯特林数/);
+  assert(fs.existsSync(path.join(root, 'ui/vendor/muya/core.js')));
 });

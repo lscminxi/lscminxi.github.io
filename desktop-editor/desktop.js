@@ -19,9 +19,10 @@
   function setBusy(value) { busy = value; [open, save, saveAs].forEach(button => { button.disabled = value; }); }
   async function saveDocument(as) {
     if (busy) return;
+    setBusy(true);
+    if (document.querySelector('#public-writing-workspace')?.dataset.rich === 'ready') await new Promise(resolve => requestAnimationFrame(resolve));
     // Commit an active inline-preview edit before taking the file snapshot.
     try { document.querySelector('#public-post-preview')?.contentDocument?.activeElement?.blur(); } catch {}
-    setBusy(true);
     const snapshot = field.value;
     const text = snapshot === saved ? savedBytes : (lineEnding === '\r\n' ? snapshot.replace(/\n/g, '\r\n') : snapshot);
     try {
@@ -32,10 +33,11 @@
   }
   open.addEventListener('click', async () => {
     if (busy) return;
-    if (field.value !== saved && !window.confirm('当前更改尚未保存，打开其他文件会替换当前内容。继续吗？')) return;
+    setBusy(true);
+    if (document.querySelector('#public-writing-workspace')?.dataset.rich === 'ready') await new Promise(resolve => requestAnimationFrame(resolve));
+    if (field.value !== saved && !window.confirm('当前更改尚未保存，打开其他文件会替换当前内容。继续吗？')) { setBusy(false); return; }
     // Finish any inline block before freezing the editor while the native dialog is open.
     document.querySelector('#public-post-preview')?.contentDocument?.activeElement?.blur();
-    setBusy(true);
     const workspace = document.querySelector('#public-writing-workspace');
     workspace.inert = true;
     try {
@@ -51,6 +53,7 @@
   save.addEventListener('click', () => saveDocument(false));
   saveAs.addEventListener('click', () => saveDocument(true));
   field.addEventListener('input', sync);
+  document.addEventListener('minxi:rich-input-pending', () => window.desktopFiles.setDirty(true));
   window.desktopFiles.onMenuAction?.(action => { if (action === 'open') open.click(); else saveDocument(action === 'save-as'); });
   const shortcut = event => {
     if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 's') { event.preventDefault(); saveDocument(event.shiftKey); }

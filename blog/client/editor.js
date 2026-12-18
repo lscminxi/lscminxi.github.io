@@ -48,6 +48,7 @@
 
   const latexCategories = [
     ['structures', '结构'],
+    ['combinatorics', '组合数学'],
     ['greek', '希腊字母'],
     ['operators', '运算'],
     ['relations', '关系'],
@@ -67,8 +68,10 @@
   };
 
   const latexSymbols = [];
+  const latexCommands = new Set();
   const addLatexSymbol = (category, command, aliases, options = {}) => {
-    if (latexSymbols.some((symbol) => symbol.command === command)) return;
+    if (latexCommands.has(command)) return;
+    latexCommands.add(command);
     const insert = options.insert ?? command;
     let cursor = options.cursor;
     if (!cursor && options.cursorAfter) {
@@ -84,6 +87,9 @@
       category,
       command,
       aliases,
+      searchCommand: command.toLocaleLowerCase(),
+      searchBare: command.toLocaleLowerCase().replace(/^\\+/, ''),
+      searchAliases: aliases.map(alias => alias.toLocaleLowerCase()),
       insert,
       preview: options.preview ?? latexAutoPreview(insert),
       glyph: options.glyph || '',
@@ -94,6 +100,11 @@
   const addLatexGroup = (category, entries) => {
     entries.forEach(([command, aliases, options]) => addLatexSymbol(category, command, aliases, options || {}));
   };
+
+  // Shared curated combinatorics entries precede the generic symbol registry.
+  for (const item of window.MinxiLatexCatalog || []) {
+    if (item.category === 'combinatorics') addLatexSymbol(item.category, item.command, item.aliases || [], { insert: item.insert || item.command, preview: item.preview, cursorAfter: item.cursorAfter });
+  }
 
   addLatexGroup('structures', [
     ['\\frac{}{}', ['分数', '分式', '除', '分数线', 'fraction']],
@@ -273,6 +284,8 @@
   let latexPickerCategory = "all";
   let latexPickerActive = 0;
   let latexPickerResults = [];
+  let latexRenderedCount = 0;
+  const latexBatchSize = 48;
   // 扩展 KaTeX 命令集：保留手工维护的中文别名和插入行为。
   for (const item of window.MinxiLatexCatalog || []) {
     addLatexSymbol('misc', item.command, [item.command.replace(/^\\/, '')], { preview: item.preview });
@@ -306,9 +319,9 @@
     return false;
   };
   const scoreLatexSymbol = (symbol, query) => {
-    const command = symbol.command.toLocaleLowerCase();
-    const bare = command.replace(/^\\+/, "");
-    const aliases = symbol.aliases.map((alias) => alias.toLocaleLowerCase());
+    const bare = symbol.searchBare;
+    const command = symbol.searchCommand;
+    const aliases = symbol.searchAliases;
     if (bare === query || command === query || command === `\\${query}`) return 0;
     if (bare.startsWith(query)) return 1;
     if (symbol.glyph === query || aliases.some((alias) => alias === query)) return 2;
@@ -341,13 +354,14 @@
   const setLatexPickerActive = (index, scroll = false) => {
     if (!latexPickerResults.length) return;
     latexPickerActive = Math.min(Math.max(index, 0), latexPickerResults.length - 1);
+    while (latexPickerActive >= latexRenderedCount && latexRenderedCount < latexPickerResults.length) appendLatexBatch();
     [...latexSymbolGrid.querySelectorAll("[data-latex-index]")].forEach((button) => {
       button.classList.toggle("active", Number(button.dataset.latexIndex) === latexPickerActive);
     });
     const symbol = latexPickerResults[latexPickerActive];
     latexCommandDisplay.textContent = symbol.command;
     latexDetailDisplay.textContent = `${latexCategoryName(symbol.category)} · ${symbol.aliases.join(" · ")}`;
-    if (scroll) latexSymbolGrid.querySelector(`[data-latex-index="${latexPickerActive}"]`)?.scrollIntoView({ block: "nearest" });
+    if (scroll) latexSymbolGrid.querySelector(`[data-latex-index="${latexPickerActive}"]`)?.scrollIntoView?.({ block: "nearest" });
   };
   const renderLatexTabs = () => {
     const tabs = [{ id: "all", name: "全部" }];
@@ -363,20 +377,11 @@
       return button;
     }));
   };
-  const renderLatexResults = () => {
-    latexPickerResults = currentLatexResults();
-    latexPickerActive = 0;
-    renderLatexTabs();
-    if (!latexPickerResults.length) {
-      const empty = document.createElement("p");
-      empty.className = "latex-picker-empty";
-      empty.textContent = latexSearchInput.value.trim() ? "没有匹配的符号，换个命令或中文叫法试试。" : "还没有用过的符号，搜一个插入后会出现在这里。";
-      latexSymbolGrid.replaceChildren(empty);
-      latexCommandDisplay.textContent = "没有匹配的符号";
-      latexDetailDisplay.textContent = "可搜 \\pm、正负、积分、分数等";
-      return;
-    }
-    const nodes = latexPickerResults.map((symbol, index) => {
+  const appendLatexBatch = () => {
+    if (latexRenderedCount >= latexPickerResults.length) return;
+    const end = Math.min(latexRenderedCount + latexBatchSize, latexPickerResults.length);
+    const nodes = latexPickerResults.slice(latexRenderedCount, end).map((symbol, offset) => {
+      const index = latexRenderedCount + offset;
       const button = document.createElement("button");
       button.type = "button";
       button.className = "latex-symbol-card";
@@ -399,7 +404,29 @@
       button.append(preview, command);
       return button;
     });
-    latexSymbolGrid.replaceChildren(...nodes);
+    latexSymbolGrid.append(...nodes);
+    latexRenderedCount = end;
+  };
+  latexSymbolGrid.addEventListener('scroll', () => {
+    if (latexSymbolGrid.scrollTop + latexSymbolGrid.clientHeight >= latexSymbolGrid.scrollHeight - 160) appendLatexBatch();
+  }, { passive: true });
+  const renderLatexResults = () => {
+    latexPickerResults = currentLatexResults();
+    latexPickerActive = 0;
+    latexRenderedCount = 0;
+    renderLatexTabs();
+    if (!latexPickerResults.length) {
+      const empty = document.createElement("p");
+      empty.className = "latex-picker-empty";
+      empty.textContent = latexSearchInput.value.trim() ? "没有匹配的符号，换个命令或中文叫法试试。" : "还没有用过的符号，搜一个插入后会出现在这里。";
+      latexSymbolGrid.replaceChildren(empty);
+      latexCommandDisplay.textContent = "没有匹配的符号";
+      latexDetailDisplay.textContent = "可搜 \\pm、正负、积分、分数等";
+      return;
+    }
+    latexSymbolGrid.replaceChildren();
+    latexRenderedCount = 0;
+    appendLatexBatch();
     setLatexPickerActive(0);
   };
   const restoreLatexEditorFocus = (selection = latexPickerSelection) => {
@@ -605,12 +632,16 @@
   });
 
   // ---------------- 模式切换（编辑 / 分屏 / 预览 / 纯净） ----------------
-  const inlineEditor = window.MinxiInlineEditor?.({ workspace: writingWorkspace, field: body, frame: previewFrame, addButton: $('#public-inline-add'), onFinish: () => renderPreview() });
+  const inlineEditor = window.MinxiRichEditor?.({ workspace: writingWorkspace, field: body });
   const setEditorMode = (mode) => {
     inlineEditor?.finish();
     writingWorkspace.dataset.mode = mode;
     inlineEditor?.updateMode();
+    if (mode === 'preview' && !inlineEditor) writingWorkspace.dataset.rich = 'source';
     document.body.classList.toggle('zen-editing', mode === 'zen');
+    document.querySelector('[data-editor-toggle-preview]')?.setAttribute('aria-pressed', String(mode === 'render'));
+    const previewToggle = document.querySelector('[data-editor-toggle-preview]');
+    if (previewToggle) previewToggle.textContent = mode === 'render' ? (inlineEditor ? '返回所见即写' : '返回编辑') : '预览';
     $$('[data-editor-mode]').forEach((item) => {
       item.setAttribute('aria-pressed', String(item.dataset.editorMode === mode));
     });
@@ -624,9 +655,16 @@
     if (mode === 'zen') body.focus();
   };
 
+  // Muya batches the current keystroke until the next animation frame.
+  const afterRichFrame = (callback) => {
+    if (writingWorkspace.dataset.mode === 'preview' && writingWorkspace.dataset.rich === 'ready') window.requestAnimationFrame(callback);
+    else callback();
+  };
   $$('[data-editor-mode]').forEach((button) => {
-    button.addEventListener('click', () => setEditorMode(button.dataset.editorMode));
+    button.addEventListener('click', () => afterRichFrame(() => setEditorMode(button.dataset.editorMode)));
   });
+
+  document.querySelector('[data-editor-toggle-preview]')?.addEventListener('click', () => afterRichFrame(() => setEditorMode(writingWorkspace.dataset.mode === 'render' ? (inlineEditor ? 'preview' : 'split') : 'render')));
 
   window.addEventListener('keydown', (event) => {
     if (event.key === 'Escape' && document.body.classList.contains('zen-editing')) {
@@ -1042,9 +1080,9 @@
     window.addEventListener('pagehide', () => { if (draftTimer) saveDraft(); });
     new MutationObserver(() => queuePreview()).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
 
-    downloadBtn?.addEventListener('click', downloadMd);
+    downloadBtn?.addEventListener('click', () => afterRichFrame(downloadMd));
     clearBtn?.addEventListener('click', clearDraft);
-    saveBtn?.addEventListener('click', saveToLocal);
+    saveBtn?.addEventListener('click', () => afterRichFrame(saveToLocal));
 
     // 编辑区滚动 → 预览跟随
     body.addEventListener('scroll', queuePreviewSync, { passive: true });

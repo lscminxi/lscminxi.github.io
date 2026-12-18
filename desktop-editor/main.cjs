@@ -32,7 +32,7 @@ app.whenReady().then(async () => {
     try { pathname = decodeURIComponent(url.pathname); } catch { return new Response('Bad request', { status: 400 }); }
     const target = path.resolve(uiRoot, '.' + (pathname === '/' ? '/index.html' : pathname));
     if (!target.startsWith(uiRoot + path.sep)) return new Response('Forbidden', { status: 403 });
-    const types = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.woff2': 'font/woff2', '.woff': 'font/woff', '.ttf': 'font/ttf' };
+    const types = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.woff2': 'font/woff2', '.woff': 'font/woff', '.ttf': 'font/ttf', '.png': 'image/png' };
     const type = types[path.extname(target).toLowerCase()];
     if (!type) return new Response('Not found', { status: 404 });
     try { return new Response(await fs.readFile(target), { headers: { 'Content-Type': type, 'X-Content-Type-Options': 'nosniff' } }); } catch { return new Response('Not found', { status: 404 }); }

@@ -1382,3 +1382,21 @@ html[data-card-custom="on"] .admin-body .taxonomy-chip {
 .admin-pointer-toggle { display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; color: var(--muted); font-size: 12px; }
 .admin-pointer-toggle input { accent-color: var(--accent); }
 @media (max-width: 820px) { .admin-topbar-inner { flex-wrap: wrap; } }
+/* Unified MarkText-style editor; colors continue to follow site appearance. */
+.minxi-rich-editor,.minxi-rich-notice { display:none; }
+.writing-workspace[data-mode="preview"],.writing-workspace[data-mode="render"] { grid-template-columns:minmax(0,1fr); }
+.writing-workspace[data-mode="preview"] :is(#public-post-preview,#post-preview),
+.writing-workspace[data-mode="render"] :is(#public-f-body,#f-body),
+.writing-workspace[data-mode="preview"][data-rich="ready"] :is(#public-f-body,#f-body),
+.writing-workspace[data-mode="render"] .inline-add,.writing-workspace[data-mode="preview"] .inline-add { display:none; }
+.writing-workspace[data-mode="preview"][data-rich="ready"] .minxi-rich-editor { display:block; }
+.writing-workspace[data-mode="preview"][data-rich="source"] :is(#public-f-body,#f-body) { display:block; }
+.writing-workspace[data-mode="preview"][data-rich="source"] { grid-template-rows:auto minmax(0,1fr); }
+.writing-workspace[data-mode="preview"][data-rich="source"] .minxi-rich-notice { display:block; padding:4px 8px; color:var(--muted); }
+.minxi-rich-editor { overflow:auto; min-height:0; height:100%; border:1px solid var(--line); border-radius:var(--card-radius,9px); background:color-mix(in srgb,var(--panel) calc(var(--card-opacity,1) * 100%),transparent); backdrop-filter:blur(var(--card-blur,0px)); --editor-bg-color:var(--panel); --editor-color:var(--text); --editor-color-80:var(--text); --editor-color-50:var(--muted); --editor-color-30:var(--dim); --editor-color-10:var(--line); --editor-color-04:var(--panel-raised); --theme-color:var(--accent); --highlight-color:var(--accent); --selection-color:color-mix(in srgb,var(--accent) 35%,transparent); --code-block-bg-color:var(--panel-raised); --float-bg-color:var(--panel-raised); --float-border-color:var(--line); --float-hover-color:var(--line); --input-bg-color:var(--panel); --icon-color:var(--text); --button-bg-color:var(--panel-raised); --button-font-color:var(--text); --table-border-color:var(--line); }
+.minxi-rich-editor .mu-container { padding:24px 32px 100px; max-width:900px; }
+@media(max-width:820px) { .minxi-rich-editor .mu-container { padding:18px 16px 80px; } }
+
+body:not(.minxi-rich-active) .mu-float-wrapper { display:none !important; }
+
+.mu-float-wrapper { --editor-color:var(--text); --editor-color-80:var(--text); --editor-color-50:var(--muted); --theme-color:var(--accent); --float-bg-color:var(--panel-raised); --float-border-color:var(--line); --float-hover-color:var(--line); --input-bg-color:var(--panel); --icon-color:var(--text); --button-bg-color:var(--panel-raised); --button-font-color:var(--text); }

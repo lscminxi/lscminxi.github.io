@@ -205,7 +205,6 @@
   "index.html",
   "js/auth.js",
   "js/editor.js",
-  "js/latex-catalog.js",
   "js/main.js",
   "js/plot.js",
   "js/pointer-effects-bundle.js",

@@ -11,8 +11,8 @@
     "assets": "node tools/build-assets.mjs",
     "prebuild": "npm run assets",
     "predev": "npm run assets",
-    "test:preview": "npm run assets && node --test tools/preview.test.mjs",
-    "test:public-editor": "npm run build && node --test tools/public-editor.test.mjs",
+    "test:preview": "npm run assets && node tools/build-desktop-assets.mjs && node --test tools/preview.test.mjs",
+    "test:public-editor": "npm run build && node tools/build-desktop-assets.mjs && node --test tools/public-editor.test.mjs",
     "test:appearance": "npm run assets && node --test tools/appearance.test.mjs",
     "test:delete": "node --test tools/deletion.test.mjs",
     "test:admin-auth": "node --test tools/admin-auth.test.mjs",
@@ -27,6 +27,7 @@
     "node": ">=22"
   },
   "dependencies": {
+    "@muyajs/core": "0.2.0",
     "dompurify": "^3.4.17",
     "hexo": "^8.1.2",
     "hexo-generator-archive": "^2.0.0",

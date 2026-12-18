@@ -86,9 +86,10 @@ test('real editor updates live, supports modes and inserts math without network 
   const frame = w.document.querySelector('#post-preview');
   assert(frame.srcdoc.includes('katex'));
   assert.equal(frame.getAttribute('sandbox'), 'allow-same-origin');
-  w.document.querySelector('[data-editor-mode="preview"]').click();
-  assert.equal(w.document.querySelector('#writing-workspace').dataset.mode, 'preview');
-  assert.equal(w.document.querySelector('[data-editor-mode="preview"]').getAttribute('aria-pressed'), 'true');
+  w.document.querySelector('[data-editor-toggle-preview]').click();
+  assert.equal(w.document.querySelector('#writing-workspace').dataset.mode, 'render');
+  w.document.querySelector('[data-editor-toggle-preview]').click();
+  assert.equal(w.document.querySelector('#writing-workspace').dataset.mode, 'split');
   w.document.querySelector('#insert-math').click();
   assert(field.value.includes('\\sum_{i=1}^{n}'));
   assert(frame.srcdoc.includes('katex-display'));
@@ -427,7 +428,7 @@ test('view mode changes do not reload an unchanged live preview', async () => {
   w.eval(await readFile('source/admin/admin.js', 'utf8'));
   w.document.querySelector('#new-post-button').click();
   const baseline = renders;
-  for (const mode of ['preview', 'edit', 'split']) {
+  for (const mode of ['edit', 'split']) {
     w.document.querySelector(`[data-editor-mode="${mode}"]`).click();
   }
   assert.equal(renders, baseline);
@@ -1260,4 +1261,107 @@ test('inline editing falls back to full source when math normalization changes l
   doc.querySelector('.article-content p').click();
   assert.equal(doc.querySelector('.inline-md-edit').value, field.value);
   workspace.remove();
+});
+
+test('inline writing places the caret near the click and switches edited blocks on one click', () => {
+  const w = dom.window, workspace = w.document.createElement('div'); workspace.dataset.mode = 'preview';
+  const field = w.document.createElement('textarea'), frame = w.document.createElement('iframe');
+  workspace.append(field, frame); w.document.body.append(workspace);
+  field.value = '第一段 **粗体**\n\n第二段';
+  const doc = frame.contentDocument; doc.body.innerHTML = '<div class="article-content"></div>';
+  doc.querySelector('.article-content').append(w.MinxiPreview.buildFragment({ body: field.value }));
+  w.MinxiInlineEditor({ workspace, field, frame, onFinish: () => w.MinxiPreview.patch(doc, { body: field.value }) });
+  const first = doc.querySelector('.article-content p');
+  const range = doc.createRange(); range.setStart(first.firstChild, 2); range.collapse(true);
+  doc.caretRangeFromPoint = () => range;
+  first.dispatchEvent(new w.MouseEvent('click', { bubbles: true, detail: 1 }));
+  let inline = doc.querySelector('.inline-md-edit');
+  assert.equal(inline.selectionStart, 2, 'click maps into Markdown instead of always jumping to end');
+  inline.value = '第一段\n新增行'; inline.dispatchEvent(new w.Event('input', { bubbles: true }));
+  const second = doc.querySelector('.article-content p');
+  second.dispatchEvent(new w.MouseEvent('mousedown', { bubbles: true, cancelable: true, button: 0, detail: 1 }));
+  inline = doc.querySelector('.inline-md-edit');
+  assert.equal(inline.value, '第二段', 'direct block switch follows changed source line numbers');
+  inline.value = '修改二'; inline.dispatchEvent(new w.Event('input', { bubbles: true })); inline.blur();
+  assert.equal(field.value, '第一段\n新增行\n\n修改二');
+  workspace.remove();
+});
+
+test('inline writing supports shortcuts and list continuation without disrupting IME or code', () => {
+  const w = dom.window, workspace = w.document.createElement('div'); workspace.dataset.mode = 'preview';
+  const field = w.document.createElement('textarea'), frame = w.document.createElement('iframe');
+  workspace.append(field, frame); w.document.body.append(workspace);
+  field.value = '一段文字\n\n- [x] 完成\n\n```js\nconst x = 1;\n```';
+  const doc = frame.contentDocument; doc.body.innerHTML = '<div class="article-content"></div>';
+  doc.querySelector('.article-content').append(w.MinxiPreview.buildFragment({ body: field.value }));
+  w.MinxiInlineEditor({ workspace, field, frame, onFinish: () => w.MinxiPreview.patch(doc, { body: field.value }) });
+  doc.querySelector('.article-content p').click(); let inline = doc.querySelector('.inline-md-edit');
+  inline.setSelectionRange(2, 4);
+  const bold = new w.KeyboardEvent('keydown', { bubbles: true, cancelable: true, ctrlKey: true, key: 'b' }); inline.dispatchEvent(bold);
+  assert(bold.defaultPrevented); assert.equal(inline.value, '一段**文字**'); assert.equal(inline.value.slice(inline.selectionStart, inline.selectionEnd), '文字');
+  inline.blur(); doc.querySelector('.article-content ul').click(); inline = doc.querySelector('.inline-md-edit');
+  inline.setSelectionRange(inline.value.length, inline.value.length);
+  const composition = new w.KeyboardEvent('keydown', { bubbles: true, cancelable: true, key: 'Enter', isComposing: true }); inline.dispatchEvent(composition);
+  assert(!composition.defaultPrevented); assert.equal(inline.value, '- [x] 完成');
+  const enter = new w.KeyboardEvent('keydown', { bubbles: true, cancelable: true, key: 'Enter' }); inline.dispatchEvent(enter);
+  assert(enter.defaultPrevented); assert.equal(inline.value, '- [x] 完成\n- [ ] '); inline.blur();
+  doc.querySelector('.article-content pre').click(); inline = doc.querySelector('.inline-md-edit');
+  const codeShortcut = new w.KeyboardEvent('keydown', { bubbles: true, cancelable: true, ctrlKey: true, key: 'b' }); inline.dispatchEvent(codeShortcut);
+  assert(!codeShortcut.defaultPrevented); assert.match(inline.value, /const x = 1/);
+  workspace.remove();
+});
+
+test('preview hides an empty title and updates its visibility when the title changes', () => {
+  const doc = new JSDOM(dom.window.MinxiPreview.document({ body: '正文' })).window.document;
+  const heading = doc.querySelector('h1');
+  assert.equal(heading.textContent, ''); assert.equal(heading.hidden, true);
+  dom.window.MinxiPreview.patch(doc, { body: '正文', title: '我的标题' });
+  assert.equal(heading.textContent, '我的标题'); assert.equal(heading.hidden, false);
+  dom.window.MinxiPreview.patch(doc, { body: '正文', title: '' });
+  assert.equal(heading.textContent, ''); assert.equal(heading.hidden, true);
+});
+
+test('admin LaTeX picker searches combinatorics and lazily loads more results', async () => {
+  const editor = new JSDOM(await readFile('source/admin/index.html', 'utf8'), { url: 'https://preview.example/admin/', runScripts: 'outside-only' });
+  const w = editor.window;
+  try {
+    w.scrollTo = () => {}; w.fetch = () => { throw new Error('must not fetch'); };
+    w.eval(await readFile('source/admin/preview.js', 'utf8'));
+    w.eval(await readFile('../desktop-editor/generated/js/latex-catalog.js', 'utf8'));
+    w.eval(await readFile('source/admin/admin.js', 'utf8'));
+    w.document.querySelector('#insert-latex-symbol').click();
+    const grid = w.document.querySelector('#latex-symbol-grid');
+    assert.equal(grid.querySelectorAll('.latex-symbol-card').length, 48);
+    grid.dispatchEvent(new w.Event('scroll'));
+    assert.equal(grid.querySelectorAll('.latex-symbol-card').length, 96);
+    const search = w.document.querySelector('#latex-symbol-search');
+    search.value = '第二类斯特林数'; search.dispatchEvent(new w.Event('input', { bubbles: true }));
+    const names = [...grid.querySelectorAll('.latex-symbol-name')].map(el => el.textContent);
+    assert(names.includes('\\left\\{ {n \\atop k} \\right\\}'));
+    assert(names.includes('S(n,k)'));
+    assert.equal(grid.querySelectorAll('.katex-error').length, 0);
+  } finally { editor.window.close(); }
+});
+
+test('admin uses lightweight web editor without local-only assets', async () => {
+  const html = await readFile('source/admin/index.html', 'utf8');
+  const editor = new JSDOM(html, { url: 'https://preview.example/admin/', runScripts: 'outside-only' });
+  const w = editor.window, d = w.document;
+  try {
+    assert.equal(d.querySelector('[data-editor-mode="preview"]'), null);
+    assert.equal(d.querySelector('script[src*="latex-catalog"]'), null);
+    assert.equal(d.querySelector('script[src*="muya"]'), null);
+    assert.equal(d.querySelector('script[src*="rich-editor"]'), null);
+    w.scrollTo = () => {}; w.fetch = () => { throw new Error('must not fetch'); };
+    w.eval(await readFile('source/admin/preview.js', 'utf8'));
+    w.eval(await readFile('source/admin/admin.js', 'utf8'));
+    d.querySelector('#insert-latex-symbol').click();
+    const search = d.querySelector('#latex-symbol-search');
+    search.value = '分数'; search.dispatchEvent(new w.Event('input'));
+    assert(d.querySelector('.latex-symbol-card'));
+    const toggle = d.querySelector('[data-editor-toggle-preview]');
+    toggle.click(); assert.equal(d.querySelector('#writing-workspace').dataset.mode, 'render');
+    assert.equal(toggle.textContent, '返回编辑');
+    toggle.click(); assert.equal(d.querySelector('#writing-workspace').dataset.mode, 'split');
+  } finally { editor.window.close(); }
 });
