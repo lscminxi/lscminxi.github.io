@@ -15,6 +15,7 @@ if (!editor) throw new Error('未找到公开编辑器页面');
 editor.querySelector('.public-editor-local-note').textContent = '离线编辑 · 内容保存在本机；请使用“保存文件”写入 Markdown。外部图片不会加载。';
 editor.querySelector('.public-editor-meta').hidden = true;
 editor.querySelector('[data-editor-toggle-preview]').insertAdjacentHTML('beforebegin', '<button class="btn ghost small" type="button" data-editor-mode="preview" aria-pressed="false" title="使用 MarkText 的一体化 Markdown 编辑器">所见即写</button>');
+editor.insertAdjacentHTML('afterbegin', '<div class="desktop-rich-bar" aria-label="所见即写操作"><button class="btn ghost small" type="button" id="desktop-rich-exit">退出所见即写</button><button class="btn ghost small" type="button" id="desktop-rich-preview">预览</button><button class="btn primary small" type="button" id="desktop-rich-save">保存文件</button><span>Esc 退出 · Ctrl+S 保存</span></div>');
 editor.querySelector('.editor-inline-hint').textContent = '所见即写使用 MarkText 编辑内核；点击预览可查看文章，再次点击返回编辑。不兼容内容将保留源码编辑。';
 editor.querySelector('.public-editor-actions').insertAdjacentHTML('afterbegin', '<button class="btn primary small" id="desktop-open" type="button">打开文件</button><button class="btn primary small" id="desktop-save" type="button">保存文件</button><button class="btn ghost small" id="desktop-save-as" type="button">另存为</button><span id="desktop-file-name"></span><span id="desktop-status" role="status"></span>');
 editor.querySelector('#editor-download-md').hidden = true;
@@ -48,7 +49,21 @@ body { background-size: cover; background-position: center; background-attachmen
 .desktop-settings-grid { display:flex; align-items:center; gap:12px; flex-wrap:wrap; padding-top:12px; }
 .desktop-settings-grid label { display:flex; align-items:center; gap:8px; }
 #desktop-look-values,#desktop-look-status { font-size:12px; color:var(--muted); }
-body.zen-editing .desktop-settings { display:none; }
+body.zen-editing .desktop-settings, body.desktop-rich-focus .desktop-settings, body.desktop-rich-focus .site-main > h1 { display:none; }
+.desktop-rich-bar { display:none; gap:8px; align-items:center; margin-bottom:10px; }
+body.desktop-rich-focus .desktop-rich-bar { display:flex; }
+.desktop-rich-bar span { color:var(--muted); font-size:12px; }
+body.desktop-rich-focus .editor-page :is(.body-tools,.editor-guide,.public-editor-actions,.public-editor-local-note,.public-editor-meta,.body-head > .field,.editor-inline-hint,.editor-scroll-hint,#public-preview-status,#public-editor-stats,.zen-exit) { display:none; }
+body.desktop-rich-focus .writing-workspace { height:calc(100vh - 125px); min-height:320px; }
+.minxi-fold-editor { --editor-bg-color:var(--panel); --editor-color:var(--text); --editor-color-80:var(--text); --editor-color-50:var(--muted); --editor-color-30:var(--dim); --editor-color-10:var(--line); --editor-color-04:var(--panel-raised); --theme-color:var(--accent); --highlight-color:var(--accent); --selection-color:color-mix(in srgb,var(--accent) 35%,transparent); --code-block-bg-color:var(--panel-raised); --table-border-color:var(--line); display:none; overflow:auto; min-height:0; height:100%; padding:20px; border:1px solid var(--line); border-radius:var(--card-radius,9px); background:var(--panel); }
+.writing-workspace[data-mode="preview"][data-rich="fold"] :is(#public-f-body,#public-post-preview) { display:none; }
+.writing-workspace[data-mode="preview"][data-rich="fold"] .minxi-fold-editor { display:block; }
+.minxi-rich-fold { --fold-color:#8ebcff; border:1px solid var(--line); border-left:4px solid var(--fold-color); border-radius:8px; margin:12px 0; }
+.minxi-rich-fold--success { --fold-color:#5ce0a0; } .minxi-rich-fold--warning { --fold-color:#f2c66d; } .minxi-rich-fold--error { --fold-color:#f28c8c; }
+.minxi-rich-fold > summary { cursor:pointer; padding:10px 14px; color:var(--fold-color); font-weight:600; }
+.minxi-rich-fold-body { padding:4px 14px 12px; }
+.minxi-fold-segment .mu-container { padding:8px 12px; }
+.minxi-fold-source { width:100%; min-height:100px; resize:vertical; color:var(--text); background:var(--panel); border:1px solid var(--line); border-radius:6px; padding:10px; font-family:var(--mono); box-sizing:border-box; }
 .writing-workspace .code-area, #public-post-preview { border-radius:var(--card-radius); background:color-mix(in srgb,var(--panel) calc(var(--card-opacity) * 100%),transparent); backdrop-filter:blur(var(--card-blur)); }
 `);
 console.log('✓ 已从网站编辑器生成离线桌面界面');
