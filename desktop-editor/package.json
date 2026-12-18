@@ -1,0 +1,38 @@
+{
+  "name": "minxi-markdown-desktop",
+  "version": "1.0.0",
+  "description": "铭汐本地 Markdown 编辑器",
+  "main": "main.cjs",
+  "private": true,
+  "scripts": {
+    "prepare:ui": "node prepare-ui.cjs",
+    "start": "npm run prepare:ui && electron .",
+    "dist:win": "npm run prepare:ui && electron-builder --win nsis --x64",
+    "test": "node --test test/*.test.cjs"
+  },
+  "devDependencies": {
+    "electron": "^45.8.2",
+    "electron-builder": "^26.18.0"
+  },
+  "build": {
+    "appId": "io.github.lscminxi.markdown",
+    "productName": "铭汐 Markdown 编辑器",
+    "directories": {
+      "output": "release"
+    },
+    "files": [
+      "main.cjs",
+      "preload.cjs",
+      "ui/**/*",
+      "package.json"
+    ],
+    "win": {
+      "target": "nsis"
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true
+    },
+    "artifactName": "Minxi-Markdown-Editor-Setup.${ext}"
+  }
+}
