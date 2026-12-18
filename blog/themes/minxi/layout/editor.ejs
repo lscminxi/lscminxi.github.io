@@ -75,7 +75,8 @@ edge: A -[4]- C
     </div>
   </details>
 
-  <p class="muted small">所见即写：点击正文块编辑 Markdown，点击别处或按 Esc 恢复渲染；图表可交互，按住 Shift 点击图表可编辑源码。文末按钮可添加内容。</p>
+  <p class="muted small editor-inline-hint">所见即写：点击正文块编辑 Markdown，点击别处或按 Esc 恢复渲染；图表可交互，按住 Shift 点击图表可编辑源码。文末按钮可添加内容。</p>
+  <button type="button" class="btn ghost small zen-exit" data-editor-mode="split">退出纯净模式</button>
   <div class="writing-workspace" id="public-writing-workspace" data-mode="split">
     <textarea aria-label="正文 Markdown" id="public-f-body" class="code-area tall" spellcheck="false" placeholder="写下正文，可以用 ```cpp 代码块。"></textarea>
     <iframe id="public-post-preview" title="文章实时预览" sandbox="allow-same-origin" referrerpolicy="no-referrer"></iframe>
@@ -84,7 +85,7 @@ edge: A -[4]- C
 
   <p id="public-preview-status" class="muted small" role="status"></p>
   <p class="muted small editor-stats" id="public-editor-stats" role="status">共 0 字 · 0 行</p>
-  <p class="muted small">在正文编辑区向下滚动，可将最后一行移到顶部；留白不会写入草稿。</p>
+  <p class="muted small editor-scroll-hint">在正文编辑区向下滚动，可将最后一行移到顶部；留白不会写入草稿。</p>
 
   <div class="toast" id="public-editor-toast" hidden></div>
 
@@ -112,6 +113,6 @@ edge: A -[4]- C
 
 <script src="/admin/preview.js?v=parameter-range-1" defer></script>
 <script src="/js/latex-catalog.js?v=1" defer></script>
-<script src="/js/editor.js?v=inline-editor-1" defer></script>
+<script src="/js/editor.js?v=zen-exit-2" defer></script>
 
 <script src="/js/solution-format.js?v=1" defer></script>

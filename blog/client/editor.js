@@ -1077,6 +1077,7 @@
 
     // 预览 iframe 加载完成后做初始对齐与多次校准。
     previewFrame.addEventListener('load', () => {
+      try { previewFrame.contentDocument?.addEventListener('keydown', (event) => { if (event.key === 'Escape' && document.body.classList.contains('zen-editing')) setEditorMode('split'); }); } catch { /* iframe unavailable */ }
       previewLoadPending = false;
       scrollAnchorsDirty = true;
       try { previewFrame.contentDocument?.addEventListener('minxi:graph-positions', handleGraphPositions);

@@ -24,14 +24,18 @@
       "main.cjs",
       "preload.cjs",
       "ui/**/*",
+      "assets/icon.ico",
       "package.json"
     ],
     "win": {
-      "target": "nsis"
+      "target": "nsis",
+      "icon": "assets/icon.ico"
     },
     "nsis": {
       "oneClick": false,
-      "allowToChangeInstallationDirectory": true
+      "allowToChangeInstallationDirectory": true,
+      "installerIcon": "assets/icon.ico",
+      "uninstallerIcon": "assets/icon.ico"
     },
     "artifactName": "Minxi-Markdown-Editor-Setup.${ext}"
   }

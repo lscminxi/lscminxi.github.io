@@ -3657,8 +3657,9 @@ html[data-wallpaper="on"] .admin-topbar {
 .field input:focus,
 .field select:focus,
 .code-area:focus {
-  border-color: #3d6a60;
-  outline: none;
+  border-color: var(--accent);
+  outline: 2px solid color-mix(in srgb, var(--accent) 35%, transparent);
+  outline-offset: 0;
 }
 .code-area {
   font: 12.5px/1.9 var(--mono);
@@ -4699,14 +4700,14 @@ html[data-theme="light"] code {
 html[data-theme="light"] .field input:focus,
 html[data-theme="light"] .field select:focus,
 html[data-theme="light"] .code-area:focus {
-  border-color: #4a9c88;
+  border-color: var(--accent);
 }
 html[data-theme="light"] .btn {
   border-color: #d5dee9;
   background: #f2f6fa;
 }
 html[data-theme="light"] .btn:hover {
-  border-color: #4a9c88;
+  border-color: var(--accent);
 }
 html[data-theme="light"] .btn.primary {
   border-color: #9ec9bc;
@@ -4991,3 +4992,8 @@ html {
 .writing-workspace { position: relative; }
 .writing-workspace .inline-add { display: none; }
 .writing-workspace[data-mode="preview"] .inline-add { display: block; position: absolute; z-index: 2; bottom: 12px; right: 20px; }
+
+/* 纯净模式保留可见退出入口，并隐藏写作说明。 */
+.zen-exit { display: none; margin-bottom: 10px; }
+body.zen-editing .editor-page .zen-exit { display: inline-flex; }
+body.zen-editing .editor-page :is(.body-head > .field, .editor-inline-hint, .editor-scroll-hint, #public-preview-status, #public-editor-stats) { display: none; }
