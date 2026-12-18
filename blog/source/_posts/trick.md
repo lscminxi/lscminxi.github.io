@@ -20,6 +20,7 @@ sticky: 1
 考虑设差分数组 $d_i=a_i-a_{i-1}$，那么有 $a_i=\sum_{j=1}^{i} d_j$。
 
 现在要用前缀和维护 $\sum_{i=1}^n a_i=\sum_{i=1}^n \sum_{j=1}^i d_j$，将求和前后交换得：
+
 $$
 \begin{aligned}
 \sum_{i=1}^n \sum_{j=1}^i d_j
