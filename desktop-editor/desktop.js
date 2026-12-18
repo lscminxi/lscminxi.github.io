@@ -51,6 +51,7 @@
   save.addEventListener('click', () => saveDocument(false));
   saveAs.addEventListener('click', () => saveDocument(true));
   field.addEventListener('input', sync);
+  window.desktopFiles.onMenuAction?.(action => { if (action === 'open') open.click(); else saveDocument(action === 'save-as'); });
   const shortcut = event => {
     if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 's') { event.preventDefault(); saveDocument(event.shiftKey); }
     if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'o') { event.preventDefault(); open.click(); }

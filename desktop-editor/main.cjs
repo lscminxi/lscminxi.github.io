@@ -1,5 +1,5 @@
 'use strict';
-const { app, BrowserWindow, dialog, ipcMain, protocol, session } = require('electron');
+const { app, BrowserWindow, dialog, ipcMain, protocol, session, Menu } = require('electron');
 const fs = require('node:fs/promises');
 const path = require('node:path');
 
@@ -19,6 +19,11 @@ async function writeFileAtomic(target, contents) {
   finally { await fs.rm(temp, { force: true }).catch(() => {}); }
 }
 app.whenReady().then(async () => {
+  Menu.setApplicationMenu(Menu.buildFromTemplate([
+    { label: '文件', submenu: [{ label: '打开', accelerator: 'CmdOrCtrl+O', click: () => windowRef?.webContents.send('menu:action', 'open') }, { label: '保存', accelerator: 'CmdOrCtrl+S', click: () => windowRef?.webContents.send('menu:action', 'save') }, { label: '另存为', accelerator: 'CmdOrCtrl+Shift+S', click: () => windowRef?.webContents.send('menu:action', 'save-as') }, { type: 'separator' }, { label: '退出', role: 'quit' }] },
+    { label: '编辑', submenu: [{ label: '撤销', role: 'undo' }, { label: '重做', role: 'redo' }, { type: 'separator' }, { label: '剪切', role: 'cut' }, { label: '复制', role: 'copy' }, { label: '粘贴', role: 'paste' }, { label: '全选', role: 'selectAll' }] },
+    { label: '视图', submenu: [{ label: '重新加载', role: 'reload' }, { label: '放大', role: 'zoomIn' }, { label: '缩小', role: 'zoomOut' }, { label: '实际大小', role: 'resetZoom' }, { label: '全屏', role: 'togglefullscreen' }] }
+  ]));
   protocol.handle('minxi', async request => {
     let url;
     try { url = new URL(request.url); } catch { return new Response('Bad request', { status: 400 }); }
@@ -37,7 +42,7 @@ app.whenReady().then(async () => {
   });
   session.defaultSession.setPermissionRequestHandler((_contents, _permission, callback) => callback(false));
   windowRef = new BrowserWindow({ width: 1400, height: 900, minWidth: 760, minHeight: 560,
-    title: '铭汐 Markdown 编辑器', backgroundColor: '#0b0e14',
+    title: '铭汐 Markdown 编辑器', icon: path.join(__dirname, 'assets', 'icon.ico'), backgroundColor: '#0b0e14',
     webPreferences: { preload: path.join(__dirname, 'preload.cjs'), contextIsolation: true, nodeIntegration: false, sandbox: true, webSecurity: true } });
   windowRef.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
   windowRef.webContents.on('will-navigate', (event, url) => { if (!url.startsWith('minxi://editor/')) event.preventDefault(); });
