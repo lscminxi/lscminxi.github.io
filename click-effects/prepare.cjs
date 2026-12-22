@@ -5,7 +5,7 @@ const root = __dirname;
 const ui = path.join(root, 'ui');
 fs.rmSync(ui, { recursive: true, force: true });
 fs.mkdirSync(path.join(ui, 'vendor'), { recursive: true });
-for (const name of ['overlay.html', 'overlay.js', 'overlay.css']) fs.copyFileSync(path.join(root, 'src', name), path.join(ui, name));
+for (const name of ['overlay.html', 'overlay.js', 'overlay.css', 'settings.html', 'settings.js', 'settings.css']) fs.copyFileSync(path.join(root, 'src', name), path.join(ui, name));
 const vendor = path.join(root, '..', 'blog', 'themes', 'minxi', 'source', 'vendor', 'ba-click-fx');
 for (const name of ['ba-click-fx.js', 'LICENSE.txt', 'NOTICE.txt', 'THIRD_PARTY_NOTICES.txt']) fs.copyFileSync(path.join(vendor, name), path.join(ui, 'vendor', name));
 console.log('已准备本地特效资源和许可证。');

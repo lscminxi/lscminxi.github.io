@@ -1,15 +1,17 @@
 'use strict';
-const { app, BrowserWindow, Menu, Tray, dialog, screen, nativeImage, session, protocol } = require('electron');
+const { app, BrowserWindow, Menu, Tray, dialog, screen, nativeImage, session, protocol, ipcMain } = require('electron');
 const fs = require('node:fs/promises');
 const { spawn } = require('node:child_process');
 const { createInterface } = require('node:readline');
 const path = require('node:path');
 const { parseHookLine, relativeEvent } = require('./routing.cjs');
+const { DEFAULT_COLOR, normalizeColor } = require('./colors.cjs');
 
 protocol.registerSchemesAsPrivileged([{ scheme: 'minxi-fx', privileges: { standard: true, secure: true, supportFetchAPI: true } }]);
 
 let tray, hook = null, paused = true, quitting = false, refreshing = false, refreshAgain = false;
 let activeOverlay = null, dragging = false;
+let currentColor = DEFAULT_COLOR, settingsWindow = null, saveQueue = Promise.resolve();
 const overlays = new Map();
 const icon = path.join(__dirname, 'assets', 'icon.ico');
 const helperPath = () => app.isPackaged ? path.join(process.resourcesPath, 'MinxiMouseHook.exe') : path.join(__dirname, 'helper', 'bin', 'MinxiMouseHook.exe');
@@ -19,10 +21,53 @@ function updateTray() {
   tray.setToolTip(paused ? '铭汐鼠标特效（已暂停）' : '铭汐鼠标特效（运行中）');
   tray.setContextMenu(Menu.buildFromTemplate([
     { label: paused ? '▶ 开启特效' : '⏸ 暂停特效', click: () => paused ? startHook() : stopHook() },
+    { label: '颜色设置…', click: () => openSettings() },
     { type: 'separator' },
     { label: '使用说明', click: () => dialog.showMessageBox({ type: 'info', title: '铭汐鼠标点击特效', message: '点击左键出现特效，按住拖动会显示轨迹。', detail: '通过托盘图标暂停或退出。仅在运行期间处理鼠标位置，不读取键盘，不记录或上传数据。部分全屏游戏、管理员窗口及安全桌面可能无法显示。' }) },
     { label: '退出', click: () => { quitting = true; stopHook(); app.quit(); } },
   ]));
+}
+function settingsPath() { return path.join(app.getPath('userData'), 'color-settings.json'); }
+async function loadColor() {
+  try {
+    const saved = JSON.parse(await fs.readFile(settingsPath(), 'utf8'));
+    currentColor = normalizeColor(saved.color) || DEFAULT_COLOR;
+  } catch { currentColor = DEFAULT_COLOR; }
+}
+function setColor(value) {
+  const color = normalizeColor(value);
+  if (!color) return Promise.reject(new Error('无效的颜色值'));
+  // Serialize writes, including recovery from a previous failed write.
+  const task = saveQueue.catch(() => {}).then(async () => {
+    const target = settingsPath(), temporary = target + '.tmp';
+    await fs.mkdir(path.dirname(target), { recursive: true });
+    try {
+      await fs.writeFile(temporary, JSON.stringify({ color }) + '\n', 'utf8');
+      await fs.rename(temporary, target);
+    } catch (error) { await fs.rm(temporary, { force: true }).catch(() => {}); throw error; }
+    currentColor = color;
+    for (const win of overlays.values()) if (!win.isDestroyed()) win.webContents.send('effect:color', color);
+    return color;
+  });
+  saveQueue = task;
+  return task;
+}
+function validSettingsSender(event) {
+  return !!settingsWindow && !settingsWindow.isDestroyed() && event.sender === settingsWindow.webContents && event.senderFrame === settingsWindow.webContents.mainFrame;
+}
+function openSettings() {
+  if (settingsWindow && !settingsWindow.isDestroyed()) { settingsWindow.show(); settingsWindow.focus(); return; }
+  const win = new BrowserWindow({ width: 520, height: 500, minWidth: 440, minHeight: 460, title: '鼠标特效 · 颜色设置', icon,
+    autoHideMenuBar: true, backgroundColor: '#101821', show: false,
+    webPreferences: { preload: path.join(__dirname, 'settings-preload.cjs'), nodeIntegration: false, contextIsolation: true, sandbox: true } });
+  settingsWindow = win;
+  win.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
+  win.webContents.on('will-navigate', event => event.preventDefault());
+  win.on('closed', () => { if (settingsWindow === win) settingsWindow = null; });
+  win.loadURL('minxi-fx://overlay/settings.html').then(() => { if (!win.isDestroyed()) win.show(); }).catch(error => {
+    if (!win.isDestroyed()) win.destroy();
+    dialog.showErrorBox('无法打开颜色设置', error.message);
+  });
 }
 function notifyPause(value) {
   for (const win of overlays.values()) if (!win.isDestroyed()) win.webContents.send('effect:pause', value);
@@ -110,7 +155,7 @@ async function createOverlay(display) {
   });
   try {
     await Promise.all([win.loadURL('minxi-fx://overlay/overlay.html'), ready]);
-    if (!win.isDestroyed() && !quitting) { win.showInactive(); win.webContents.send('effect:pause', paused); }
+    if (!win.isDestroyed() && !quitting) { win.showInactive(); win.webContents.send('effect:color', currentColor); win.webContents.send('effect:pause', paused); }
   } catch (error) {
     if (!win.isDestroyed()) win.destroy();
     throw error;
@@ -141,7 +186,7 @@ else {
   app.on('before-quit', () => { quitting = true; stopHook(); });
   app.whenReady().then(async () => {
     if (process.platform !== 'win32') { dialog.showErrorBox('平台不支持', '此程序仅支持 Windows。'); app.quit(); return; }
-    const files = new Map([['/overlay.html', 'text/html; charset=utf-8'], ['/overlay.js', 'text/javascript; charset=utf-8'], ['/overlay.css', 'text/css; charset=utf-8'], ['/vendor/ba-click-fx.js', 'text/javascript; charset=utf-8']]);
+    const files = new Map([['/overlay.html', 'text/html; charset=utf-8'], ['/overlay.js', 'text/javascript; charset=utf-8'], ['/overlay.css', 'text/css; charset=utf-8'], ['/settings.html', 'text/html; charset=utf-8'], ['/settings.js', 'text/javascript; charset=utf-8'], ['/settings.css', 'text/css; charset=utf-8'], ['/vendor/ba-click-fx.js', 'text/javascript; charset=utf-8']]);
     protocol.handle('minxi-fx', async request => {
       const url = new URL(request.url);
       const type = url.hostname === 'overlay' && files.get(url.pathname);
@@ -151,6 +196,9 @@ else {
     });
     session.defaultSession.setPermissionRequestHandler((_wc, _permission, cb) => cb(false));
     session.defaultSession.webRequest.onBeforeRequest((details, cb) => cb({ cancel: !/^(minxi-fx:|data:|blob:)/i.test(details.url) }));
+    await loadColor();
+    ipcMain.handle('settings:get-color', event => { if (!validSettingsSender(event)) throw new Error('非法请求'); return currentColor; });
+    ipcMain.handle('settings:set-color', (event, value) => { if (!validSettingsSender(event)) throw new Error('非法请求'); return setColor(value); });
     tray = new Tray(nativeImage.createFromPath(icon).resize({ width: 16, height: 16 }));
     updateTray();
     tray.on('double-click', () => paused ? startHook() : stopHook());

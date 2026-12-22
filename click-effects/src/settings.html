@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'none'; object-src 'none'; base-uri 'none'">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>鼠标特效 · 颜色设置</title><link rel="stylesheet" href="./settings.css"></head>
+<body><main>
+  <div class="eyebrow">MOUSE EFFECTS · COLOR</div>
+  <h1>特效颜色</h1>
+  <p>选择喜欢的颜色，点击和拖动特效会一起改变。设置仅保存在本机。</p>
+  <section class="panel" aria-label="颜色设置">
+    <label for="color-picker">自定义颜色</label>
+    <div class="color-row"><input type="color" id="color-picker" value="#5cecff" aria-label="选择特效颜色"><input type="text" id="color-hex" value="#5cecff" maxlength="7" spellcheck="false" aria-label="十六进制颜色值"><button type="button" id="apply-color">应用</button></div>
+    <span class="hint">点击色块选择，或输入 #RRGGBB 颜色值。</span>
+    <div class="presets" aria-label="预设颜色">
+      <button type="button" class="swatch cyan" data-color="#5cecff" aria-label="青蓝色"></button>
+      <button type="button" class="swatch blue" data-color="#80bfff" aria-label="浅蓝色"></button>
+      <button type="button" class="swatch pink" data-color="#ffa8d5" aria-label="粉色"></button>
+      <button type="button" class="swatch purple" data-color="#c9a6ff" aria-label="紫色"></button>
+      <button type="button" class="swatch green" data-color="#85f4ca" aria-label="薄荷绿"></button>
+    </div>
+    <button type="button" class="reset" id="reset-color">恢复默认青蓝色</button>
+  </section>
+  <p class="status" id="status" role="status" aria-live="polite"></p>
+</main><script src="./settings.js" defer></script></body></html>
