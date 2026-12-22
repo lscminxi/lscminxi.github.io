@@ -1,0 +1,29 @@
+{
+  "name": "minxi-global-click-effects",
+  "version": "1.0.0",
+  "description": "铭汐 Windows 全局鼠标点击特效",
+  "private": true,
+  "main": "main.cjs",
+  "scripts": {
+    "prepare:assets": "node prepare.cjs",
+    "prepare:helper": "node build-helper.cjs",
+    "start": "npm run prepare:assets && npm run prepare:helper && electron .",
+    "pretest": "npm run prepare:assets",
+    "test": "node --test test/*.test.cjs",
+    "dist:win": "npm run prepare:assets && npm run prepare:helper && electron-builder --win nsis --x64"
+  },
+  "devDependencies": {
+    "electron": "^45.8.2",
+    "electron-builder": "^26.18.0"
+  },
+  "build": {
+    "appId": "io.github.lscminxi.clickeffects",
+    "productName": "铭汐鼠标点击特效",
+    "directories": { "output": "release" },
+    "files": ["main.cjs", "preload.cjs", "routing.cjs", "ui/**/*", "assets/icon.ico", "package.json"],
+    "extraResources": [{ "from": "helper/bin/MinxiMouseHook.exe", "to": "MinxiMouseHook.exe" }],
+    "win": { "target": "nsis", "icon": "assets/icon.ico" },
+    "nsis": { "oneClick": false, "allowToChangeInstallationDirectory": true, "installerIcon": "assets/icon.ico", "uninstallerIcon": "assets/icon.ico" },
+    "artifactName": "Minxi-Click-Effects-Setup.${ext}"
+  }
+}

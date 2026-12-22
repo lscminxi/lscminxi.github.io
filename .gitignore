@@ -17,3 +17,7 @@ desktop-editor/release/
 
 # Local-only editor assets generated from locked dependencies
 desktop-editor/generated/
+# Generated standalone mouse-effects resources and installer
+click-effects/ui/
+click-effects/helper/bin/
+click-effects/release/
