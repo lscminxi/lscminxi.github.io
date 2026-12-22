@@ -5,6 +5,7 @@ import { BAClickFX } from './vendor/ba-click-fx.js';
 const effect = new BAClickFX({
   inputSource: 'manual', outputCompositing: 'browser-overlay',
   hostCompositing: 'screen', hostCompositingSurface: 'transparent-window',
+  themeColor: '#5cecff', themeColorMode: 'relative-oklch',
   trailAlways: false, touchAction: 'auto', inputSamplingRate: 60, maxDpr: 1,
 });
 effect.setFxParam('bloom.resolutionScale', 0.3);
@@ -21,6 +22,7 @@ window.clickOverlay.onPointer(({ type, x, y }) => {
   } else if (type === 'move') effect.pointerMove({ x, y, pointerId: 1 });
   else if (type === 'up') effect.pointerUp(1);
 });
+window.clickOverlay.onColor(color => effect.setThemeColor(color));
 window.clickOverlay.onPause(paused => effect.setPaused(paused, { clear: paused }));
 
 window.clickOverlay.ready();

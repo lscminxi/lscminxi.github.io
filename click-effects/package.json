@@ -20,7 +20,7 @@
     "appId": "io.github.lscminxi.clickeffects",
     "productName": "铭汐鼠标点击特效",
     "directories": { "output": "release" },
-    "files": ["main.cjs", "preload.cjs", "routing.cjs", "ui/**/*", "assets/icon.ico", "package.json"],
+    "files": ["main.cjs", "preload.cjs", "settings-preload.cjs", "colors.cjs", "routing.cjs", "ui/**/*", "assets/icon.ico", "package.json"],
     "extraResources": [{ "from": "helper/bin/MinxiMouseHook.exe", "to": "MinxiMouseHook.exe" }],
     "win": { "target": "nsis", "icon": "assets/icon.ico" },
     "nsis": { "oneClick": false, "allowToChangeInstallationDirectory": true, "installerIcon": "assets/icon.ico", "uninstallerIcon": "assets/icon.ico" },
