@@ -112,7 +112,14 @@ test('百宝箱 is reachable from the main navigation and contains the local edi
   const desktop = toolbox.querySelector('a.toolbox-card[href="https://github.com/lscminxi/lscminxi.github.io/releases/download/desktop-editor-v1.0.0/Minxi-Markdown-Editor-Setup.exe"]');
   assert(desktop?.textContent.includes('本地 Markdown 编辑器'));
   assert(desktop.textContent.includes('Windows'));
-  assert.equal(toolbox.querySelector('.toolbox-count')?.textContent.trim(), '03 / TOOLS');
+  const mouseEffects = toolbox.querySelector('a.toolbox-card[href="https://github.com/lscminxi/lscminxi.github.io/releases/download/click-effects-v1.0.0/Minxi-Click-Effects-Setup.exe"]');
+  assert(mouseEffects?.textContent.includes('鼠标点击特效'));
+  assert(mouseEffects.textContent.includes('Windows'));
+  assert(mouseEffects.textContent.includes('安装包发布后'));
+  const workflow = await readFile('../.github/workflows/click-effects.yml', 'utf8');
+  assert.match(workflow, /gh release upload click-effects-v1\.0\.0 artifacts\/Minxi-Click-Effects-Setup\.exe/);
+  assert.equal(toolbox.querySelector('.toolbox-count')?.textContent.trim(), '04 / TOOLS');
+  assert.equal(toolbox.querySelectorAll('a.toolbox-card').length, 4);
   assert(editor.querySelector('#public-f-body'));
 });
 
