@@ -639,6 +639,7 @@
     inlineEditor?.updateMode();
     if (mode === 'preview' && !inlineEditor) writingWorkspace.dataset.rich = 'source';
     document.body.classList.toggle('zen-editing', mode === 'zen');
+    document.body.classList.toggle('desktop-rich-focus', !!window.desktopFiles && mode === 'preview');
     document.querySelector('[data-editor-toggle-preview]')?.setAttribute('aria-pressed', String(mode === 'render'));
     const previewToggle = document.querySelector('[data-editor-toggle-preview]');
     if (previewToggle) previewToggle.textContent = mode === 'render' ? (inlineEditor ? '返回所见即写' : '返回编辑') : '预览';
@@ -657,7 +658,7 @@
 
   // Muya batches the current keystroke until the next animation frame.
   const afterRichFrame = (callback) => {
-    if (writingWorkspace.dataset.mode === 'preview' && writingWorkspace.dataset.rich === 'ready') window.requestAnimationFrame(callback);
+    if (writingWorkspace.dataset.mode === 'preview' && (writingWorkspace.dataset.rich === 'ready' || writingWorkspace.dataset.rich === 'fold')) window.requestAnimationFrame(callback);
     else callback();
   };
   $$('[data-editor-mode]').forEach((button) => {
@@ -667,8 +668,8 @@
   document.querySelector('[data-editor-toggle-preview]')?.addEventListener('click', () => afterRichFrame(() => setEditorMode(writingWorkspace.dataset.mode === 'render' ? (inlineEditor ? 'preview' : 'split') : 'render')));
 
   window.addEventListener('keydown', (event) => {
-    if (event.key === 'Escape' && document.body.classList.contains('zen-editing')) {
-      setEditorMode('split');
+    if (event.key === 'Escape' && (document.body.classList.contains('zen-editing') || document.body.classList.contains('desktop-rich-focus'))) {
+      afterRichFrame(() => setEditorMode('split'));
     }
   });
 
@@ -1115,7 +1116,7 @@
 
     // 预览 iframe 加载完成后做初始对齐与多次校准。
     previewFrame.addEventListener('load', () => {
-      try { previewFrame.contentDocument?.addEventListener('keydown', (event) => { if (event.key === 'Escape' && document.body.classList.contains('zen-editing')) setEditorMode('split'); }); } catch { /* iframe unavailable */ }
+      try { previewFrame.contentDocument?.addEventListener('keydown', (event) => { if (event.key === 'Escape' && (document.body.classList.contains('zen-editing') || document.body.classList.contains('desktop-rich-focus'))) afterRichFrame(() => setEditorMode('split')); }); } catch { /* iframe unavailable */ }
       previewLoadPending = false;
       scrollAnchorsDirty = true;
       try { previewFrame.contentDocument?.addEventListener('minxi:graph-positions', handleGraphPositions);
