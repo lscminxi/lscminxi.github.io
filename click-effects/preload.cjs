@@ -10,6 +10,10 @@ contextBridge.exposeInMainWorld('clickOverlay', {
     if (typeof callback !== 'function') return;
     ipcRenderer.on('effect:color', (_event, color) => callback(color));
   },
+  onColorMode(callback) {
+    if (typeof callback !== 'function') return;
+    ipcRenderer.on('effect:color-mode', (_event, mode) => callback(mode));
+  },
   onPause(callback) {
     if (typeof callback !== 'function') return;
     ipcRenderer.on('effect:pause', (_event, paused) => callback(paused));

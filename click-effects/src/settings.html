@@ -9,16 +9,25 @@
   <p>选择喜欢的颜色，点击和拖动特效会一起改变。设置仅保存在本机。</p>
   <section class="panel" aria-label="颜色设置">
     <label for="color-picker">自定义颜色</label>
-    <div class="color-row"><input type="color" id="color-picker" value="#5cecff" aria-label="选择特效颜色"><input type="text" id="color-hex" value="#5cecff" maxlength="7" spellcheck="false" aria-label="十六进制颜色值"><button type="button" id="apply-color">应用</button></div>
+    <div class="color-row"><input type="color" id="color-picker" value="#4ca7ff" aria-label="选择特效颜色"><input type="text" id="color-hex" value="#4ca7ff" maxlength="7" spellcheck="false" aria-label="十六进制颜色值"><button type="button" id="apply-color">应用</button></div>
     <span class="hint">点击色块选择，或输入 #RRGGBB 颜色值。</span>
     <div class="presets" aria-label="预设颜色">
-      <button type="button" class="swatch cyan" data-color="#5cecff" aria-label="青蓝色"></button>
+      <button type="button" class="swatch cyan" data-color="#4ca7ff" aria-label="网站原色"></button>
+      <button type="button" class="swatch aqua" data-color="#40f4ff" aria-label="青蓝色"></button>
       <button type="button" class="swatch blue" data-color="#80bfff" aria-label="浅蓝色"></button>
       <button type="button" class="swatch pink" data-color="#ffa8d5" aria-label="粉色"></button>
       <button type="button" class="swatch purple" data-color="#c9a6ff" aria-label="紫色"></button>
       <button type="button" class="swatch green" data-color="#85f4ca" aria-label="薄荷绿"></button>
     </div>
-    <button type="button" class="reset" id="reset-color">恢复默认青蓝色</button>
+    <button type="button" class="reset" id="reset-color">恢复默认（网站原色）</button>
+    <div class="mode-settings">
+      <label for="color-mode">颜色映射方式</label>
+      <select id="color-mode" aria-describedby="color-mode-hint">
+        <option value="relative-oklch">相对 OKLCH（推荐）</option>
+        <option value="hue-only">仅调整色相</option>
+      </select>
+      <span class="hint" id="color-mode-hint">相对 OKLCH 会参考所选颜色的明度、彩度与色相，保留光环和粒子的明暗层次。</span>
+    </div>
   </section>
   <p class="status" id="status" role="status" aria-live="polite"></p>
 </main><script src="./settings.js" defer></script></body></html>
