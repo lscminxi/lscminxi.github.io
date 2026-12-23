@@ -8,8 +8,8 @@ const effect = new BAClickFX({
   themeColor: '#4ca7ff', themeColorMode: 'relative-oklch',
   trailAlways: false, touchAction: 'auto', inputSamplingRate: 60, maxDpr: 1,
 });
-// Keep the original click rings and particles, but remove blurred bloom.
-effect.setFxParam('bloom.intensity', 0);
+// Keep the default bloom intensity while lowering its rendering resolution.
+effect.setFxParam('bloom.resolutionScale', 0.3);
 window.clickOverlay.onPointer(({ type, x, y }) => {
   if (type === 'down') {
     // Recover cleanly even if a mouse-up was lost while displays changed.
