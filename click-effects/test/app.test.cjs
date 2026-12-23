@@ -44,6 +44,7 @@ test('tray starts and pauses a mouse-only helper; physical coordinates route to 
   await tick(); await tick(); await tick();
   assert.equal(children.length, 1); assert.equal(windows.length, 2);
   assert(windows.every(win => win.sent.some(([channel, color]) => channel === 'effect:color' && color === '#47aabb')));
+  assert(windows.slice(0, 2).every(win => win.sent.some(([channel, mode]) => channel === 'effect:color-mode' && mode === 'relative-oklch')));
   for (const win of windows) { assert.equal(win.clickThrough, true); assert.equal(win.options.transparent, true); assert.equal(win.options.focusable, false); assert.match(win.url, /^minxi-fx:/); win.sent.length = 0; }
   const child = children[0]; child.stdout.write('READY\nD -400 200\nM -300 220\nM 200 240\nU 200 240\n');
   await tick();
@@ -54,6 +55,7 @@ test('tray starts and pauses a mouse-only helper; physical coordinates route to 
   const settings = windows[2]; assert.match(settings.url, /settings\.html$/);
   const sender = { sender: settings.webContents, senderFrame: settings.webContents.mainFrame };
   assert.equal(handlers.get('settings:get-color')(sender), '#47aabb');
+  assert.equal(handlers.get('settings:get-mode')(sender), 'relative-oklch');
   await handlers.get('settings:set-color')(sender, '#FF80AB');
   assert.equal(handlers.get('settings:get-color')(sender), '#ff80ab');
   assert.equal(JSON.parse(files.get(settingsFile)).color, '#ff80ab');
@@ -61,15 +63,26 @@ test('tray starts and pauses a mouse-only helper; physical coordinates route to 
   displays.push({ id: 3, bounds: { x: 800, y: 0, width: 800, height: 600 } });
   screen.emit('display-added'); await tick(); await tick();
   assert(windows[3].sent.some(([channel, color]) => channel === 'effect:color' && color === '#ff80ab'));
+  await handlers.get('settings:set-mode')(sender, 'hue-only');
+  assert.equal(handlers.get('settings:get-mode')(sender), 'hue-only');
+  assert(windows.slice(0, 2).every(win => win.sent.some(([channel, mode]) => channel === 'effect:color-mode' && mode === 'hue-only')));
+  assert.equal(JSON.parse(files.get(settingsFile)).mode, 'hue-only');
+  assert.equal(JSON.parse(files.get(settingsFile)).color, '#ff80ab');
+  displays.push({ id: 4, bounds: { x: 1600, y: 0, width: 800, height: 600 } });
+  screen.emit('display-added'); await tick(); await tick();
+  assert(windows[4].sent.some(([channel, mode]) => channel === 'effect:color-mode' && mode === 'hue-only'));
+  await assert.rejects(handlers.get('settings:set-mode')(sender, 'invalid'));
+  assert.throws(() => handlers.get('settings:get-mode')({ sender: windows[0].webContents, senderFrame: windows[0].webContents.mainFrame }));
   await handlers.get('settings:set-color')(sender, '#5cecff');
   assert.equal(JSON.parse(files.get(settingsFile)).color, '#5cecff');
   failWrite = true;
   await assert.rejects(handlers.get('settings:set-color')(sender, '#123456'));
   assert.equal(handlers.get('settings:get-color')(sender), '#5cecff');
   failWrite = false;
-  await Promise.all([handlers.get('settings:set-color')(sender, '#113355'), handlers.get('settings:set-color')(sender, '#55eeff')]);
+  await Promise.all([handlers.get('settings:set-color')(sender, '#113355'), handlers.get('settings:set-mode')(sender, 'relative-oklch'), handlers.get('settings:set-color')(sender, '#55eeff')]);
   assert.equal(handlers.get('settings:get-color')(sender), '#55eeff');
   assert.equal(JSON.parse(files.get(settingsFile)).color, '#55eeff');
+  assert.equal(JSON.parse(files.get(settingsFile)).mode, 'relative-oklch');
   await assert.rejects(handlers.get('settings:set-color')(sender, 'javascript:alert(1)'));
   assert.throws(() => handlers.get('settings:get-color')({ sender: windows[0].webContents, senderFrame: windows[0].webContents.mainFrame }));
   tray.menu[0].click();

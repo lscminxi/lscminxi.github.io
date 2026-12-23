@@ -5,13 +5,13 @@ const { spawn } = require('node:child_process');
 const { createInterface } = require('node:readline');
 const path = require('node:path');
 const { parseHookLine, relativeEvent } = require('./routing.cjs');
-const { DEFAULT_COLOR, normalizeColor } = require('./colors.cjs');
+const { DEFAULT_COLOR, DEFAULT_MODE, normalizeColor, normalizeMode } = require('./colors.cjs');
 
 protocol.registerSchemesAsPrivileged([{ scheme: 'minxi-fx', privileges: { standard: true, secure: true, supportFetchAPI: true } }]);
 
 let tray, hook = null, paused = true, quitting = false, refreshing = false, refreshAgain = false;
 let activeOverlay = null, dragging = false;
-let currentColor = DEFAULT_COLOR, settingsWindow = null, saveQueue = Promise.resolve();
+let currentColor = DEFAULT_COLOR, currentMode = DEFAULT_MODE, settingsWindow = null, saveQueue = Promise.resolve();
 const overlays = new Map();
 const icon = path.join(__dirname, 'assets', 'icon.ico');
 const helperPath = () => app.isPackaged ? path.join(process.resourcesPath, 'MinxiMouseHook.exe') : path.join(__dirname, 'helper', 'bin', 'MinxiMouseHook.exe');
@@ -32,22 +32,25 @@ async function loadColor() {
   try {
     const saved = JSON.parse(await fs.readFile(settingsPath(), 'utf8'));
     currentColor = normalizeColor(saved.color) || DEFAULT_COLOR;
-  } catch { currentColor = DEFAULT_COLOR; }
+    currentMode = normalizeMode(saved.mode) || DEFAULT_MODE;
+  } catch { currentColor = DEFAULT_COLOR; currentMode = DEFAULT_MODE; }
 }
-function setColor(value) {
-  const color = normalizeColor(value);
-  if (!color) return Promise.reject(new Error('无效的颜色值'));
-  // Serialize writes, including recovery from a previous failed write.
+function saveSetting(key, value) {
+  const normalized = key === 'color' ? normalizeColor(value) : key === 'mode' ? normalizeMode(value) : null;
+  if (!normalized) return Promise.reject(new Error('无效的颜色设置'));
+  // Determine the other setting inside the queue, avoiding lost concurrent edits.
   const task = saveQueue.catch(() => {}).then(async () => {
+    const color = key === 'color' ? normalized : currentColor;
+    const mode = key === 'mode' ? normalized : currentMode;
     const target = settingsPath(), temporary = target + '.tmp';
     await fs.mkdir(path.dirname(target), { recursive: true });
     try {
-      await fs.writeFile(temporary, JSON.stringify({ color }) + '\n', 'utf8');
+      await fs.writeFile(temporary, JSON.stringify({ color, mode }) + '\n', 'utf8');
       await fs.rename(temporary, target);
     } catch (error) { await fs.rm(temporary, { force: true }).catch(() => {}); throw error; }
-    currentColor = color;
-    for (const win of overlays.values()) if (!win.isDestroyed()) win.webContents.send('effect:color', color);
-    return color;
+    currentColor = color; currentMode = mode;
+    for (const win of overlays.values()) if (!win.isDestroyed()) win.webContents.send(key === 'color' ? 'effect:color' : 'effect:color-mode', normalized);
+    return normalized;
   });
   saveQueue = task;
   return task;
@@ -57,7 +60,7 @@ function validSettingsSender(event) {
 }
 function openSettings() {
   if (settingsWindow && !settingsWindow.isDestroyed()) { settingsWindow.show(); settingsWindow.focus(); return; }
-  const win = new BrowserWindow({ width: 520, height: 500, minWidth: 440, minHeight: 460, title: '鼠标特效 · 颜色设置', icon,
+  const win = new BrowserWindow({ width: 520, height: 610, minWidth: 440, minHeight: 540, title: '鼠标特效 · 颜色设置', icon,
     autoHideMenuBar: true, backgroundColor: '#101821', show: false,
     webPreferences: { preload: path.join(__dirname, 'settings-preload.cjs'), nodeIntegration: false, contextIsolation: true, sandbox: true } });
   settingsWindow = win;
@@ -155,7 +158,7 @@ async function createOverlay(display) {
   });
   try {
     await Promise.all([win.loadURL('minxi-fx://overlay/overlay.html'), ready]);
-    if (!win.isDestroyed() && !quitting) { win.showInactive(); win.webContents.send('effect:color', currentColor); win.webContents.send('effect:pause', paused); }
+    if (!win.isDestroyed() && !quitting) { win.showInactive(); win.webContents.send('effect:color', currentColor); win.webContents.send('effect:color-mode', currentMode); win.webContents.send('effect:pause', paused); }
   } catch (error) {
     if (!win.isDestroyed()) win.destroy();
     throw error;
@@ -198,7 +201,9 @@ else {
     session.defaultSession.webRequest.onBeforeRequest((details, cb) => cb({ cancel: !/^(minxi-fx:|data:|blob:)/i.test(details.url) }));
     await loadColor();
     ipcMain.handle('settings:get-color', event => { if (!validSettingsSender(event)) throw new Error('非法请求'); return currentColor; });
-    ipcMain.handle('settings:set-color', (event, value) => { if (!validSettingsSender(event)) throw new Error('非法请求'); return setColor(value); });
+    ipcMain.handle('settings:set-color', (event, value) => { if (!validSettingsSender(event)) throw new Error('非法请求'); return saveSetting('color', value); });
+    ipcMain.handle('settings:get-mode', event => { if (!validSettingsSender(event)) throw new Error('非法请求'); return currentMode; });
+    ipcMain.handle('settings:set-mode', (event, value) => { if (!validSettingsSender(event)) throw new Error('非法请求'); return saveSetting('mode', value); });
     tray = new Tray(nativeImage.createFromPath(icon).resize({ width: 16, height: 16 }));
     updateTray();
     tray.on('double-click', () => paused ? startHook() : stopHook());
