@@ -1,6 +1,6 @@
 import plots from '../lib/plots.cjs';
 
-const { parsePlotSpec, renderPlotSvgInner, resolvePlotRanges, analyzeGraphData, lineEquation } = plots;
+const { parsePlotSpec, renderPlotSvgInner, resolvePlotRanges, equalScalePlotRanges, analyzeGraphData, lineEquation } = plots;
 
 const number = (value) => {
   const rounded = Number(Number(value).toFixed(4));
@@ -201,6 +201,9 @@ function initPlot(figure) {
     coords: figure.dataset.viewCoords === undefined ? spec.coords : figure.dataset.viewCoords === 'true',
     intersections: figure.dataset.viewIntersections === undefined ? spec.intersections : figure.dataset.viewIntersections === 'true',
   };
+  // Older saved previews may contain unequal scales; expand them before drawing.
+  const restored = equalScalePlotRanges(state.x, state.y);
+  state.x = restored.xRange; state.y = restored.yRange;
   const readout = figure.querySelector('.plot-readout');
   // 跟随鼠标的坐标显示框（悬浮小卡片），与底部读数框显示同一份信息。
   const tooltip = figure.ownerDocument.createElement('div');

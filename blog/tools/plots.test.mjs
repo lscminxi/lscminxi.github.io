@@ -52,6 +52,28 @@ const PLOT_MD = [
   FENCE,
 ].join('\n');
 
+test('plot ranges preserve equal x and y unit scales without cropping requested bounds', () => {
+  const { width, height, pad } = plots.PLOT_GEOMETRY;
+  const frameWidth = width - pad.left - pad.right;
+  const frameHeight = height - pad.top - pad.bottom;
+  for (const source of [
+    'f: x\nx: -5, 5\ny: -5, 5',
+    'f: x\nx: -20, 20\ny: -2, 2',
+    'f: x^2\nx: -3, 5',
+    'points: (1, 2)\nx: -5, 5',
+  ]) {
+    const spec = plots.parsePlotSpec(source);
+    const { xRange, yRange } = plots.resolvePlotRanges(spec);
+    assert.ok(Math.abs(frameWidth / (xRange[1] - xRange[0]) - frameHeight / (yRange[1] - yRange[0])) < 1e-10);
+    assert.ok(xRange[0] <= spec.xRange[0] && xRange[1] >= spec.xRange[1]);
+    if (spec.yRange) assert.ok(yRange[0] <= spec.yRange[0] && yRange[1] >= spec.yRange[1]);
+    const doc = new JSDOM(plots.renderPlotSvg(spec)).window.document;
+    const svg = doc.querySelector('.md-plot-svg');
+    assert.equal(Number(svg.dataset.xMin), xRange[0]);
+    assert.equal(Number(svg.dataset.yMax), yRange[1]);
+  }
+});
+
 test('plot spec draws curves and connected points without in-figure names', () => {
   const spec = plots.parsePlotSpec(PLOT_MD.split('\n').slice(1, -1).join('\n'));
   const svg = plots.renderPlotSvg(spec);
@@ -337,6 +359,13 @@ async function interactiveDom(html) {
   return page;
 }
 const waitFrame = () => new Promise((resolve) => { setTimeout(resolve, 60); });
+function assertEqualPlotScale(svg) {
+  const frame = svg.querySelector('.plot-frame');
+  const xSpan = Number(svg.dataset.xMax) - Number(svg.dataset.xMin);
+  const ySpan = Number(svg.dataset.yMax) - Number(svg.dataset.yMin);
+  assert.ok(Math.abs(Number(frame.getAttribute('width')) / xSpan - Number(frame.getAttribute('height')) / ySpan) < 1e-8, '横纵单位长度一致');
+}
+
 function pointer(page, target, type, x, y, id = 1) {
   const event = new page.window.MouseEvent(type, { bubbles: true, cancelable: true, clientX: x, clientY: y, button: 0 });
   Object.defineProperty(event, 'pointerId', { value: id });
@@ -353,7 +382,9 @@ test('interactive plot zooms, pans, toggles coordinates and resets', async () =>
       return Number(svg.dataset.xMax) - Number(svg.dataset.xMin);
     };
     assert.equal(figure.classList.contains('is-interactive'), true, '前台脚本接管图像');
-    assert.equal(rangeWidth(), 10);
+    const initialWidth = rangeWidth();
+    assert.ok(initialWidth >= 10);
+    assertEqualPlotScale(stage.querySelector('svg'));
     assert.equal(stage.querySelector('.plot-coord'), null, '没有选中点时不显示坐标');
     assert.match(figure.querySelector('.plot-readout').textContent, /选中点或交点看坐标，选中直线看方程式/, '初始读数只给操作提示');
     const initialDot = stage.querySelector('.plot-point');
@@ -365,7 +396,8 @@ test('interactive plot zooms, pans, toggles coordinates and resets', async () =>
 
     figure.querySelector('[data-plot-action="zoom-in"]').click();
     await waitFrame();
-    assert.ok(rangeWidth() < 10, '点击放大后显示范围变小');
+    assert.ok(rangeWidth() < initialWidth, '点击放大后显示范围变小');
+    assertEqualPlotScale(stage.querySelector('svg'));
 
     const beforePan = Number(stage.querySelector('svg').dataset.xMin);
     const beforePanY = Number(stage.querySelector('svg').dataset.yMin);
@@ -375,6 +407,7 @@ test('interactive plot zooms, pans, toggles coordinates and resets', async () =>
     await waitFrame();
     assert.ok(Number(stage.querySelector('svg').dataset.xMin) < beforePan, '向右拖动后视图向左平移（内容跟随指针）');
     assert.ok(Number(stage.querySelector('svg').dataset.yMin) > beforePanY, '向下拖动后 y 范围同向移动（内容跟随指针向下）');
+    assertEqualPlotScale(stage.querySelector('svg'));
 
     figure.querySelector('[data-plot-toggle="coords"]').click();
     await waitFrame();
@@ -382,7 +415,8 @@ test('interactive plot zooms, pans, toggles coordinates and resets', async () =>
 
     figure.querySelector('[data-plot-action="reset"]').click();
     await waitFrame();
-    assert.equal(rangeWidth(), 10, '重置恢复初始范围');
+    assert.equal(rangeWidth(), initialWidth, '重置恢复初始范围');
+    assertEqualPlotScale(stage.querySelector('svg'));
     figure.querySelector('[data-plot-toggle="coords"]').click();
     await waitFrame();
 
@@ -586,7 +620,7 @@ test('plot shows coordinates and equations as soon as hover selects a target, wi
     assert.equal(readout.textContent, 'y = x', '只移动到曲线上就显示方程式');
     assert.equal(stage.querySelector('.plot-intersection-label'), null, '选中曲线后交点坐标隐藏');
 
-    pointer(page, stage, 'pointermove', 620, 380);
+    pointer(page, stage, 'pointermove', 620, 30);
     assert.equal(stage.querySelector('.is-selected'), null, '移回空白处取消 hover 选中');
     assert.equal(stage.querySelector('.plot-coord'), null, '移回空白处后坐标隐藏');
     assert.match(readout.textContent, /选中点或交点看坐标/, '移回空白处恢复默认读数');
@@ -761,11 +795,12 @@ test('editor preview gets the same plot interactions via parent enhancement (ifr
     const stage = figure.querySelector('.plot-stage');
     assert.equal(figure.classList.contains('is-interactive'), true, '预览中的图也被接管，工具栏随之显示');
     const width = () => Number(stage.querySelector('svg').dataset.xMax) - Number(stage.querySelector('svg').dataset.xMin);
-    assert.equal(width(), 10);
+    const initialWidth = width();
+    assert.ok(initialWidth >= 10);
 
     figure.querySelector('[data-plot-action="zoom-in"]').click();
     await waitFrame();
-    assert.ok(width() < 10, '预览里可以缩放');
+    assert.ok(width() < initialWidth, '预览里可以缩放');
 
     const beforePan = Number(stage.querySelector('svg').dataset.xMin);
     pointer(page, stage, 'pointerdown', 340, 210);
@@ -792,6 +827,7 @@ test('editor preview gets the same plot interactions via parent enhancement (ifr
       dom.window.MinxiPreview.enhance(page2.window.document);
       const svg2 = page2.window.document.querySelector('.md-plot svg');
       assert.equal(Number(svg2.dataset.xMin), Number(views[0].xMin), '重渲染后恢复平移/缩放范围');
+      assertEqualPlotScale(svg2);
       assert.equal(page2.window.document.querySelector('.md-plot .plot-intersection'), null, '重渲染后保留交点开关状态');
     } finally { page2.window.close(); }
   } finally { page.window.close(); }
