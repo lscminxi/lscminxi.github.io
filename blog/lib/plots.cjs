@@ -373,9 +373,25 @@ function getPlotSegments(spec) {
   return segments;
 }
 
+// Expand (never crop) the requested bounds so one x unit and one y unit
+// occupy the same distance inside the rectangular plotting frame.
+function equalScalePlotRanges(xRange, yRange) {
+  const width = PLOT_W - PLOT_PAD.left - PLOT_PAD.right;
+  const height = PLOT_H - PLOT_PAD.top - PLOT_PAD.bottom;
+  const xSpan = xRange[1] - xRange[0];
+  const ySpan = yRange[1] - yRange[0];
+  const scale = Math.max(xSpan / width, ySpan / height);
+  const expand = (range, span, target) => {
+    if (target <= span * (1 + 1e-12)) return [...range];
+    const extra = (target - span) / 2;
+    return [range[0] - extra, range[1] + extra];
+  };
+  return { xRange: expand(xRange, xSpan, scale * width), yRange: expand(yRange, ySpan, scale * height) };
+}
+
 function resolvePlotRanges(spec) {
   const xRange = [...spec.xRange];
-  if (spec.yRange) return { xRange, yRange: [...spec.yRange] };
+  if (spec.yRange) return equalScalePlotRanges(xRange, spec.yRange);
   let yMin = Infinity;
   let yMax = -Infinity;
   const SAMPLES = 240;
@@ -393,7 +409,7 @@ function resolvePlotRanges(spec) {
   if (!Number.isFinite(yMin) || !Number.isFinite(yMax)) { yMin = -10; yMax = 10; }
   if (yMax - yMin < 1e-9) { yMin -= 1; yMax += 1; }
   const pad = (yMax - yMin) * 0.12;
-  return { xRange, yRange: [yMin - pad, yMax + pad] };
+  return equalScalePlotRanges(xRange, [yMin - pad, yMax + pad]);
 }
 
 const safeY = (fn, x) => {
@@ -1316,6 +1332,7 @@ module.exports.parsePlotSpec = parsePlotSpec;
 module.exports.renderPlotSvg = renderPlotSvg;
 module.exports.renderPlotSvgInner = renderPlotSvgInner;
 module.exports.resolvePlotRanges = resolvePlotRanges;
+module.exports.equalScalePlotRanges = equalScalePlotRanges;
 module.exports.findPlotIntersections = findPlotIntersections;
 module.exports.getPlotSegments = getPlotSegments;
 module.exports.lineEquation = lineEquation;
