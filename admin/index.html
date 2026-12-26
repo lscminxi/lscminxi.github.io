@@ -380,7 +380,7 @@ interactive: on
             <li>函数中的 a、b、c 会生成参数滑块，默认范围 -10 到 10、步长 0.1；可写 <code>f=ax ; a=[-2,3]</code> 设置区间，步长为区间长度的 1/1000。同一张图内同名参数共用滑块，重复设置时以后一次有效区间为准；初始值会限制到区间内。参数仅改变当前浏览器中的图像。</li>
             <li><code>f: 表达式</code> 画一条函数曲线；也可以把表达式单独写一行。支持 <code>+ - * / ^</code>、括号、隐式乘法（如 <code>2x</code>、<code>2(x+1)</code>）、常数 <code>pi</code>、<code>e</code>、<code>tau</code>，以及 <code>sin cos tan asin acos atan sqrt abs exp ln log log10 floor ceil round</code>。选项：<code>color=</code> 颜色、<code>width=1~6</code> 线宽、<code>dash=true</code> 虚线。</li>
             <li><code>points: (x,y), ...</code> 画散点；加 <code>connect=true</code> 依次连成折线，可配 <code>color=</code> 与 <code>size=2~9</code>。<code>line: (x1,y1), (x2,y2), ...</code> 是必然连线的简写。</li>
-            <li><code>x: 最小值, 最大值</code>、<code>y: 最小值, 最大值</code> 固定坐标范围；不写 <code>y:</code> 时按曲线和点的范围自动留边距。<code>title:</code> 是图下方标题。</li>
+            <li><code>x: 最小值, 最大值</code>、<code>y: 最小值, 最大值</code> 指定坐标范围；为保持横纵坐标 1:1，绘图区可能向外扩展较短的范围。不写 <code>y:</code> 时按曲线和点的范围自动留边距。<code>title:</code> 是图下方标题。</li>
             <li><code>grid: on/off</code> 控制网格；<code>coords: on/off</code> 控制选中点或交点后是否显示坐标；<code>intersections: on/off</code> 控制是否标出交点；<code>interactive: off</code> 生成静态图（仍可下载 PNG）。平时图中不写方程，选中曲线或线段时才显示方程式，选中点或交点时显示坐标。</li>
             <li>颜色可写英文或中文名（<code>red</code>、<code>红色</code>、<code>blue</code>、<code>green</code>、<code>orange</code>、<code>purple</code>、<code>pink</code>、<code>teal</code>、<code>gray</code>、<code>black</code>、<code>yellow</code>、<code>brown</code>）或 <code>#RRGGBB</code>。</li>
           </ul>
